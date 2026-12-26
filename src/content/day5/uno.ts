@@ -1,0 +1,11 @@
+import type { Lesson } from '@/engine/lesson/types'
+
+export const uno: Lesson = {
+  id: 'uno', day: 5, title: 'Arduino UNO-мен танысу', intro: 'Кішкентай тақта заттарды қалай басқарады?', next: { to: '/circuit', label: '3D зертханаға кіру' },
+  steps: [
+    { id: 'meet', title: 'Ойын экраннан шықты', narration: 'u5-meet', demonstration: 'uno', requiredAction: { kind: 'watch' }, hints: [], successMessage: 'Датчик сезеді, UNO шешеді, мотор орындайды.', errorMessage: '', reward: { xp: 5 } },
+    { id: 'parts', title: 'Кім не істейді?', narration: 'u5-parts', requiredAction: { kind: 'match', pairs: [{ a: 'Arduino UNO', b: 'Бағдарламаны орындайды' }, { a: 'Батырма', b: 'Басылғанын сезеді' }, { a: 'Мотор', b: 'Есікті бұрады' }, { a: 'Шам', b: 'Жарық береді' }] }, hints: ['Есікті қозғалтатын не?'], successMessage: 'Бөлшектердің міндетін білдің!', errorMessage: 'Бұл бөлшек өмірде не істейтінін ойла.', reward: { xp: 10 } },
+    { id: 'pins', title: 'Тақтаның аяқтары', narration: 'u5-pins', requiredAction: { kind: 'classify', bins: [{ id: 'p', title: 'Қуат аяғы' }, { id: 's', title: 'Сигнал аяғы' }], items: [{ id: '5v', text: '5V', bin: 'p', why: 'Бөлшекке қуат осыдан барады.' }, { id: '13', text: '13', bin: 's', why: 'Нөмірі бар аяқты бағдарлама басқарады.' }, { id: 'gnd', text: 'GND', bin: 'p', why: 'Ток осы жерден қайтады.' }, { id: '9', text: '9', bin: 's', why: 'Нөмірі бар аяқ белгі жібереді не қабылдайды.' }] }, hints: ['Нөмірі бар аяқтарды бағдарлама басқарады.'], successMessage: 'Енді тақтадан адаспайсың.', errorMessage: 'Жазуына қара: сан ба, әріп пе?', reward: { xp: 10 } },
+    { id: 'safe', title: 'Сым жалғау ережесі', narration: 'u5-safe', requiredAction: { kind: 'choice', question: 'Нағыз UNO-мен жұмыс істегенде сымды қашан жалғаған дұрыс?', correct: 'b', options: [{ id: 'a', text: 'USB кабелі қосулы тұрғанда', why: 'Сым қате жерге тиіп кетсе, тақта бүлінуі мүмкін.' }, { id: 'b', text: 'USB кабелін ажыратып қойғанда', why: 'Қуат жоқ кезде асықпай жалғап, тексеріп аласың.' }, { id: 'c', text: 'Кез келген уақытта', why: 'Қуат қосулы кезде қателессең, бөлшек күйіп кетуі мүмкін.' }] }, hints: ['Алдымен жалғаймыз, содан кейін қуат береміз.'], successMessage: 'Дұрыс! Зертханада да солай істейміз.', errorMessage: 'Қуат тұрғанда қателессең, не болады?', reward: { xp: 10 } },
+  ],
+}
