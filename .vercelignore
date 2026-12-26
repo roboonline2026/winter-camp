@@ -5,7 +5,8 @@ dist
 !.env.example
 tests
 server
-scripts
+scripts/*
+!scripts/scratch-editor.mjs
 *.log
 dist-promo
 docs

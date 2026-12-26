@@ -30,4 +30,6 @@ export type ProjectData =
   | { kind: 'level'; level: CustomLevel }
   | { kind: 'background'; nodes: DNode[] }
   | { kind: 'game'; doc: GameDoc }
+  /** Зертхана жобасы: .sb3 файлы */
+  | { kind: 'scratch'; file: Blob }
 export interface Project { id: string; name: string; createdAt: number; updatedAt: number; thumb: string; data: ProjectData }

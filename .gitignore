@@ -6,4 +6,5 @@ dist
 .vercel
 .env*
 dist-promo
+public/scratch-editor/vendor
 !.env.example

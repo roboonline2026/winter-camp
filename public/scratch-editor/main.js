@@ -1,0 +1,44 @@
+/* Редактор мен сайттың арасындағы көпір. Сайт window.lab арқылы жобаны ашады әрі сақтайды (src/pages/Code.tsx). */
+(() => {
+  const app = document.getElementById('app'), GUI = window.GUI
+  let vm, ready
+  const booted = new Promise((ok) => { ready = ok })
+  let onChange = () => {}, quiet = true
+  GUI.setAppElement(app)
+  const state = new GUI.EditorState({ locale: 'kk' })
+  if (innerWidth < 1200) state.dispatch(GUI.setStageSize('small'))
+  GUI.createStandaloneRoot(state, app).render({
+    basePath: '/scratch-editor/vendor/', menuBarHidden: true, canSave: false, canEditTitle: false, backpackVisible: false, projectId: '0',
+    onVmInit: (v) => { vm = v }, onProjectLoaded: () => ready(),
+  })
+  const bytes = async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer())
+  const costume = async (c) => {
+    const s = vm.runtime.storage, a = s.createAsset(s.AssetType.ImageBitmap, s.DataFormat.PNG, await bytes(c.url), null, true)
+    s.builtinHelper._store(s.AssetType.ImageBitmap, s.DataFormat.PNG, a.data, a.assetId)
+    return { name: c.name, assetId: a.assetId, md5ext: `${a.assetId}.png`, dataFormat: 'png', bitmapResolution: 2, rotationCenterX: c.w / 2, rotationCenterY: c.h / 2 }
+  }
+  /** Сайттың бастамасынан (фон мен кейіпкерлер) жаңа жоба құрастырады */
+  const build = async (st) => {
+    const base = { variables: {}, lists: {}, broadcasts: {}, blocks: {}, comments: {}, currentCostume: 0, sounds: [], volume: 100 }
+    const targets = [{ ...base, isStage: true, name: 'Stage', layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: 'on', textToSpeechLanguage: null, costumes: await Promise.all(st.backdrops.map(costume)) }]
+    for (const [i, p] of st.sprites.entries()) targets.push({ ...base, isStage: false, name: p.name, layerOrder: i + 1, visible: true, x: p.x, y: p.y, size: p.size, direction: 90, draggable: false, rotationStyle: 'left-right', costumes: await Promise.all(p.costumes.map(costume)) })
+    return JSON.stringify({ targets, monitors: [], extensions: [], meta: { semver: '3.0.0', vm: '0.0.0', agent: '' } })
+  }
+  window.lab = {
+    /** data – .sb3 файлы (Blob) немесе бастама. Файл осы терезенің ішінде оқылады: басқа терезенің ArrayBuffer-ін редактор танымайды */
+    async open(data, changed) {
+      await booted
+      quiet = true
+      vm.stopAll()
+      await vm.loadProject(data.sprites ? await build(data) : await new Response(data).arrayBuffer())
+      const first = vm.runtime.targets.find((t) => !t.isStage)
+      if (first) vm.setEditingTarget(first.id)
+      onChange = changed
+      vm.on('PROJECT_CHANGED', () => { if (!quiet) onChange() })
+      setTimeout(() => { quiet = false }, 600)
+    },
+    save: () => vm.saveProjectSb3(),
+    picture: () => new Promise((ok) => { vm.renderer.requestSnapshot(ok); vm.renderer.draw() }),
+    get vm() { return vm },
+  }
+})()

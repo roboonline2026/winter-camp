@@ -101,4 +101,4 @@ export const timeline = (d: CampDay) => {
   const add = (title: string, m: number, step?: CampStep) => { const r = { from: t, to: t + m, title, step }; t += m; return r }
   return [add('Дайын нәтижені көреміз', SEE), ...d.steps.map((s) => add(s.title, s.minutes, s)), add('Бәрінде нәтиже шықты ма, тексереміз', CHECK), add('Үй тапсырмасын түсіндіреміз', HOME)]
 }
-export const labUrl = (d: CampDay, kind: 'camp' | 'home') => (d.lab === 'circuit' ? '/circuit' : `/maker/${kind}-${d.id}`)
+export const labUrl = (d: CampDay, kind: 'camp' | 'home') => (d.lab === 'circuit' ? '/circuit' : `/code/${kind}-${d.id}`)

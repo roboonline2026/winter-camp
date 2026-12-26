@@ -2,7 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { Blocks, House, Images, type LucideIcon, Settings } from 'lucide-react'
 
 const items: { to: string; name: string; icon: LucideIcon }[] = [
-  { to: '/home', name: 'Бүгін', icon: House }, { to: '/maker/my', name: 'Зертхана', icon: Blocks }, { to: '/projects', name: 'Жобаларым', icon: Images },
+  { to: '/home', name: 'Бүгін', icon: House }, { to: '/code/my', name: 'Зертхана', icon: Blocks }, { to: '/projects', name: 'Жобаларым', icon: Images },
 ]
 const link = (on: boolean) => `flex min-h-14 items-center gap-3 rounded-2xl px-4 text-lg font-extrabold ${on ? 'bg-royal text-white' : 'text-navy hover:bg-ice'}`
 export function Shell() {
