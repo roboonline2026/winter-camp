@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Lock, Video } from 'lucide-react'
-import { today, useCamp } from '@/app/camp'
+import { codeId, sync, today, useCamp } from '@/app/camp'
 import { camp, type CampDay, labUrl } from '@/content/camp'
+import { db } from '@/app/db'
 import { useApp } from '@/app/store'
 import { Pic } from '@/components/ui'
 
@@ -21,7 +22,11 @@ export function Home() {
   </div>
 }
 function Day({ d }: { d: CampDay }) {
-  const { ended, steps, must, sent, toggle, send } = useCamp(), done = steps[d.id]?.length ?? 0, ok = must[d.id] ?? [], ready = ended.includes(d.id), all = ok.length === d.home.must.length
+  const [note, setNote] = useState(''), { ended, steps, must, sent, dirty, toggle, send } = useCamp(), done = steps[d.id]?.length ?? 0, ok = must[d.id] ?? [], ready = ended.includes(d.id), all = ok.length === d.home.must.length
+  const hand = async () => {
+    if (d.lab === 'blocks' && !(await db.get(codeId(`home-${d.id}`)))) return setNote('Алдымен «Өз жобамды ашу» батырмасын басып, жобаңды жаса.')
+    setNote(''); send(d.id, true); void sync()
+  }
   return <>
     <header className="grid items-center overflow-hidden rounded-[28px] text-white sm:grid-cols-[minmax(0,1fr)_230px]" style={{ background: d.color }}><div className="p-6 sm:p-9"><b className="text-lg">{d.id}-күн</b><h1 className="text-4xl sm:text-5xl">{d.title}</h1><p className="mt-3 text-xl font-bold">{d.result}</p></div><Pic id={d.pic} className="m-5 hidden w-48 rounded-[22px] bg-[#cfe0fb] p-3 sm:block" /></header>
     <div className="mt-9 grid gap-11">
@@ -34,7 +39,7 @@ function Day({ d }: { d: CampDay }) {
         <Link to={labUrl(d, 'home')} className="btn btn-primary mt-4 !min-h-14 !px-7 text-xl" data-testid="to-home">Өз жобамды ашу<ArrowRight /></Link>
         <h4 className="mb-2 mt-7 text-xl font-extrabold">Дайын болса, белгіле</h4><ul className="grid gap-2">{d.home.must.map((x, i) => <li key={x}><button role="checkbox" aria-checked={ok.includes(i)} disabled={!!sent[d.id]} onClick={() => toggle('must', d.id, i)} className={`opt ${ok.includes(i) ? 'opt-good' : ''}`}><Box on={ok.includes(i)} />{x}</button></li>)}</ul>
         <p className="mt-3 text-lg"><b>Қиындау нұсқасы:</b> {d.home.extra}</p>
-        {sent[d.id] ? <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] bg-good-soft p-4 text-lg font-bold text-good">Үй тапсырмаң дайын!<button className="btn btn-ghost !min-h-11" onClick={() => send(d.id, false)}>Қайта өзгерту</button></p> : <button className="btn btn-good mt-5" disabled={!all} onClick={() => send(d.id, true)} data-testid="send">Тапсырма дайын</button>}
+        {sent[d.id] ? <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] bg-good-soft p-4 text-lg font-bold text-good">{dirty.includes(d.id) ? 'Жіберіліп жатыр. Интернет болмаса, қосылғанда өзі жіберіледі.' : 'Үй тапсырмаң мұғалімге жіберілді!'}<button className="btn btn-ghost !min-h-11" onClick={() => send(d.id, false)}>Қайта өзгерту</button></p> : <button className="btn btn-good mt-5" disabled={!all} onClick={() => void hand()} data-testid="send">Мұғалімге тапсыру</button>}{note && <p role="alert" className="mt-3 font-bold text-warn">{note}</p>}
         <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1"><span className="text-mute">Қосымша жаттығу:</span>{d.home.practice.map((p) => <Link key={p.to} to={p.to} className="flex min-h-11 items-center font-extrabold text-royal underline decoration-2 underline-offset-4">{p.title}</Link>)}</p></>}</Part>
     </div></>
 }

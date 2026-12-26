@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Download } from 'lucide-react'
-import { embedded } from '@/app/camp'
+import { codeId, embedded, pull, sync, useCamp } from '@/app/camp'
 import { db, newId } from '@/app/db'
 import { useHero } from '@/app/store'
 import { campDay } from '@/content/camp'
@@ -11,8 +11,6 @@ import { Loading } from '@/components/ui'
 interface Lab { open: (d: Blob | Starter, changed: () => void) => Promise<void>; save: () => Promise<Blob>; picture: () => Promise<string> }
 declare global { interface Window { lab?: Lab; labFlush?: () => Promise<boolean> } }
 
-/** Зертхана жобаларының id-і ескі шеберхана жобаларымен шатаспауы үшін */
-export const codeId = (name: string) => `s-${name}`
 const shrink = async (url: string) => {
   const img = new Image(); img.src = url; await img.decode()
   const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d')!
@@ -61,13 +59,15 @@ function Editor({ name }: { name: string }) {
   const start = async () => {
     try {
       const l = lab(); if (!l) throw new Error('editor')
+      // Басқа компьютерде жаңарған болса, алдымен соны аламыз. Сервер жауап бермесе, осындағы көшірмемен жалғасады
+      await pull(id).catch(async (e: unknown) => { if (!(await db.get(id)) && useCamp.getState().remote.some((f) => f.id === id)) throw e })
       const p = await db.get(id).catch(() => undefined)
       if (p?.data.kind === 'scratch') { made.current = p.createdAt; setTitle(p.name); await l.open(p.data.file, touch) }
       else await l.open(await makeStarter(plan(name).day, hero), touch)
       setState('ok')
     } catch (e) { console.error(e); setState('bad') }
   }
-  const leave = async () => { if (await flush()) nav(/^(camp|home)-/.test(name) ? '/home' : '/projects') }
+  const leave = async () => { if (await flush()) { void sync(); nav(/^(camp|home)-/.test(name) ? '/home' : '/projects') } }
   const file = async () => { try { const l = lab(); if (l) saveBlob(await l.save(), title) } catch { setNote('Файл жасалмады. Қайта көр.') } }
 
   return <div className="flex h-dvh flex-col bg-ice">

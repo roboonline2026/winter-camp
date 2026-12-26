@@ -6,7 +6,7 @@ export type AgeGroup = '7-9' | '10-11' | '12-13'
 export interface Profile { nickname: string; age: AgeGroup; startedAt: string }
 export interface Settings {
   sfx: boolean; narration: boolean; volume: number; subtitles: boolean; speed: number
-  reducedMotion: boolean; largeUi: boolean; liveUrl: string
+  reducedMotion: boolean; largeUi: boolean
 }
 export interface ActivityProgress { step: number; doneSteps: string[]; done: boolean; mistakes: number; doneAt?: string }
 export interface LevelProgress { stars: number; attempts: number; mistakes: number; blocks: number; doneAt: string | null; program: Block[] | null; ageKey: string }

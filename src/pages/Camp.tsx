@@ -1,8 +1,7 @@
 import { useRef } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, PartyPopper, Video } from 'lucide-react'
-import { useCamp } from '@/app/camp'
-import { useApp } from '@/app/store'
+import { sync, useCamp } from '@/app/camp'
 import { campDay, labUrl } from '@/content/camp'
 import { sfx } from '@/engine/sfx'
 import { Box } from './Home'
@@ -17,10 +16,10 @@ const openMeet = (url: string) => {
 /** Эфир бөлмесі: сол жақта қадамдар, оң жақта зертхана */
 export function Live() {
   const lab = useRef<HTMLIFrameElement>(null)
-  const d = campDay(+(useParams().n ?? 0)), nav = useNavigate(), { open, steps, ended, toggle } = useCamp(), url = safeUrl(useApp((s) => s.settings.liveUrl))
+  const d = campDay(+(useParams().n ?? 0)), nav = useNavigate(), { open, steps, ended, toggle, liveUrl } = useCamp(), url = safeUrl(liveUrl)
   if (!d || !open.includes(d.id)) return <Navigate to="/home" replace />
   // Беттен шықпас бұрын зертханадағы соңғы өзгеріс сақталады
-  const leave = async () => { if ((await lab.current?.contentWindow?.labFlush?.()) !== false) nav('/home') }
+  const leave = async () => { if ((await lab.current?.contentWindow?.labFlush?.()) !== false) { void sync(); nav('/home') } }
   const done = steps[d.id] ?? [], cur = d.steps.findIndex((_, i) => !done.includes(i)), all = cur < 0
   return <div className="flex min-h-dvh flex-col bg-ice lg:h-dvh"><header className="flex flex-wrap items-center gap-3 bg-white px-3 py-2 sm:px-5"><button className="icon-btn" onClick={() => void leave()} aria-label="Бүгінгі бетке оралу"><ArrowLeft /></button><h1 className="min-w-0 flex-1 text-xl sm:text-2xl">{d.title}</h1>
       {url ? <button className="btn btn-lamp !min-h-11" onClick={() => openMeet(url)}><Video size={20} />Мұғалімге қосылу</button> : <span className="font-bold text-mute">Эфир сілтемесі әлі қойылмаған</span>}</header>

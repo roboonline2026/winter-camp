@@ -45,7 +45,7 @@ interface Actions {
   reset: () => void
 }
 const motionOff = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-export const defaultSettings: Settings = { sfx: true, narration: true, volume: 0.8, subtitles: true, speed: 1, reducedMotion: motionOff, largeUi: false, liveUrl: '' }
+export const defaultSettings: Settings = { sfx: true, narration: true, volume: 0.8, subtitles: true, speed: 1, reducedMotion: motionOff, largeUi: false }
 const initial = (): ProgressState => ({
   profile: null, settings: defaultSettings, activities: {}, levels: {}, quiz: null, quizzes: {}, xp: 0, crystals: 0,
   badges: {}, customSolved: 0, activeSeconds: 0, lastRoute: null, questions: [], picks: [], newBadges: [],

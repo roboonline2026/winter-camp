@@ -9,7 +9,7 @@ import { Loading } from '@/components/ui'
 import { Age, Welcome } from '@/pages/Start'
 import { Home } from '@/pages/Home'
 import { Live } from '@/pages/Camp'
-import { embedded, useCamp } from '@/app/camp'
+import { embedded, pull, sync, useCamp } from '@/app/camp'
 import { Achievements, Badge, Parents } from '@/pages/Progress'
 import { sfx } from '@/engine/sfx'
 
@@ -24,7 +24,7 @@ class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
   render() { return this.state.bad ? <div className="grid min-h-dvh place-items-center p-6 text-center"><div><h1 className="text-3xl">Бұл бет ашылмай қалды</h1><p className="my-3 text-lg text-mute">Нәтижелерің сақталған. Бетті қайта жүктеп көр.</p><button className="btn btn-primary" onClick={() => location.assign('/home')}>Басты бетке оралу</button></div></div> : this.props.children }
 }
 function Private() {
-  const ok = useApp((s) => !!s.profile), visit = useApp((s) => s.visit), { pathname: at, search } = useLocation()
+  const profile = useApp((s) => !!s.profile), student = useCamp((s) => !!s.student), ok = profile && student, visit = useApp((s) => s.visit), { pathname: at, search } = useLocation()
   useEffect(() => { if (dayOf(at + search) || /^\/learn/.test(at)) visit(at + search); scrollTo(0, 0) }, [at, search, visit])
   return ok ? <Outlet /> : <Navigate to="/" replace />
 }
@@ -44,13 +44,22 @@ export default function App() {
   // Эфир бөлмесіндегі зертхана – бөлек терезе: екеуі бір деректі көруі керек
   useEffect(() => { const f = (e: StorageEvent) => { if (e.key === useApp.persist.getOptions().name) void useApp.persist.rehydrate(); if (e.key === useCamp.persist.getOptions().name) void useCamp.persist.rehydrate() }; addEventListener('storage', f); return () => removeEventListener('storage', f) }, [])
   useEffect(() => { document.documentElement.classList.toggle('embed', embedded); if (embedded) return; const t = setInterval(() => document.visibilityState === 'visible' && useApp.getState().profile && tick(15), 15000); return () => clearInterval(t) }, [tick])
+  // Ортақ дерекқормен байланыс: мұғалім ашқан күн 20 секунд ішінде көрінеді
+  useEffect(() => {
+    if (embedded) return
+    const go = () => { if (useCamp.getState().student) void sync() }
+    void sync().then((ok) => (ok ? pull().catch(() => {}) : undefined))
+    const t = setInterval(() => document.visibilityState === 'visible' && go(), 20000)
+    document.addEventListener('visibilitychange', go); addEventListener('online', go)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', go); removeEventListener('online', go) }
+  }, [])
   return <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}><Guard><BrowserRouter><Suspense fallback={<Loading />}><Routes>
     <Route path="/" element={<Welcome />} /><Route path="/age" element={<Age />} />
     <Route element={<Private />}>
       <Route element={<Shell />}><Route path="/home" element={<Home />} /><Route path="/finale" element={<Finale />} /><Route path="/words" element={<Words />} /><Route path="/lab" element={<LabMap />} /><Route path="/projects" element={<Projects />} /><Route path="/achievements" element={<Achievements />} /><Route path="/parents" element={<Parents />} /><Route path="/settings" element={<SettingsPage />} /></Route>
       <Route path="/learn/:id" element={<Learn />} /><Route path="/sprite" element={<Sprite />} /><Route path="/studio" element={<Studio />} /><Route path="/studio/:id" element={<Studio />} /><Route path="/lab/:id" element={<LabLevel />} /><Route path="/creator" element={<Creator />} /><Route path="/creator/:id" element={<Creator />} /><Route path="/creator/:id/play" element={<PlayCustom />} /><Route path="/live/:n" element={<Live />} /><Route path="/world" element={<World />} /><Route path="/world/:id" element={<World />} /><Route path="/circuit" element={<Circuit />} /><Route path="/costume" element={<Costume />} /><Route path="/maker/:id" element={<Maker />} /><Route path="/code/:id" element={<Code />} /><Route path="/play/:id" element={<PlayGame />} />
     </Route>
-    <Route path="/teacher" element={<Teacher />} />
+    <Route path="/teacher" element={<Teacher />} /><Route path="/teacher/:student/:id" element={<Teacher />} />
     {Promo && <Route path="/promo/:id" element={<Promo />} />}
     <Route path="*" element={<Navigate to="/home" replace />} />
   </Routes></Suspense><Toast /></BrowserRouter></Guard></MotionConfig>
