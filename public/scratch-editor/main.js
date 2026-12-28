@@ -6,7 +6,10 @@
   let onChange = () => {}, quiet = true
   GUI.setAppElement(app)
   const state = new GUI.EditorState({ locale: localStorage.getItem('genius-lab-lang') === 'ru' ? 'ru' : 'kk' })
-  if (innerWidth < 1200) state.dispatch(GUI.setStageSize('small'))
+  // Терезе тарылса (мысалы, Zoom үлкейгенде), сахна кішірейіп, блоктарға орын қалады
+  let small = false
+  const fit = () => { const s = innerWidth < 1200; if (s !== small) { small = s; state.dispatch(GUI.setStageSize(s ? 'small' : 'large')) } }
+  fit(); addEventListener('resize', fit)
   GUI.createStandaloneRoot(state, app).render({
     basePath: '/scratch-editor/vendor/', menuBarHidden: true, canSave: false, canEditTitle: false, backpackVisible: false, projectId: '0',
     onVmInit: (v) => { vm = v }, onProjectLoaded: () => ready(),

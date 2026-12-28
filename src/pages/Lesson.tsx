@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, RotateCcw } from 'lucide-react'
 import { Air, type Ask } from '@/components/Air'
 import { Board } from '@/components/Board'
@@ -29,31 +29,38 @@ const kinds: Record<Scene['kind'], string> = { result: 'Нәтиже', theory: '
 /** Сабақ сценарийі: оқушы мен мұғалім бір бетті көреді. Сол жақ бұрышта эфир, оң жақта теория, тапсырма немесе зертхана */
 export function Lesson({ day, lab, ask, corner, at, ok, onAt, onOk, onBack, finish }: LessonProps) {
   const list = scriptOf(day), i = Math.min(at, list.length - 1), s = list[i], solved = ok.includes(s.id), make = s.kind === 'make', main = useRef<HTMLElement>(null)
-  const frame = useRef<HTMLIFrameElement>(null), [live, setLive] = useState(false), [labOn, setLabOn] = useState(make)
+  const frame = useRef<HTMLIFrameElement>(null), [live, setLive] = useState(false), [wide, setWide] = useState(false), [labOn, setLabOn] = useState(make)
   // Зертхана бірінші керек болардан бір қадам бұрын жүктеледі де, сабақ біткенше жабылмайды: жоба сақталып тұрады
   useEffect(() => { if (make || list[i + 1]?.kind === 'make') setLabOn(true); main.current?.scrollTo(0, 0) }, [i]) // eslint-disable-line
+  // Scratch редакторына кемінде 890 px керек. Орын тар болса, терезе тұтас кішірейеді, сахна кесілмейді. Телефонда өз өлшемінде қалады
+  const box = useRef<HTMLDivElement>(null), [fit, setFit] = useState<CSSProperties>()
+  useEffect(() => {
+    if (lab.endsWith('/circuit')) return
+    const o = new ResizeObserver(([e]) => { const { width: w, height: h } = e.contentRect; setFit(w >= 600 && w < 890 ? { width: 890, height: (h * 890) / w, transform: `scale(${w / 890})`, transformOrigin: '0 0' } : undefined) })
+    o.observe(box.current!); return () => o.disconnect()
+  }, [lab])
   const flush = async () => (await frame.current?.contentWindow?.labFlush?.()) !== false
   const go = (n: number) => { if (make) void flush(); onAt(n) }
   const done = (id: string) => { if (!ok.includes(id)) { sfx('good'); onOk(id) } }
   return <div className="flex min-h-dvh flex-col bg-page lg:h-dvh">
     <header className="flex items-center gap-3 border-b border-line bg-white px-3 py-2 sm:px-5"><button className="icon-btn" onClick={() => void flush().then((x) => x && onBack())} aria-label="Сабақтан шығу"><ArrowLeft /></button><h1 className="min-w-0 truncate text-xl md:shrink-0">{`${day.id}-күн. ${day.title}`}</h1>
       <nav className="hidden min-w-0 flex-1 gap-1 md:flex" aria-label="Сабақ қадамдары">{list.map((x, n) => <button key={x.id} onClick={() => go(n)} title={`${kinds[x.kind]}: ${x.title}`} aria-label={`${n + 1}. ${x.title}`} aria-current={n === i ? 'step' : undefined} className="flex h-10 min-w-0 flex-1 items-center"><i className={`h-1.5 w-full rounded-full ${n === i ? 'bg-royal' : ok.includes(x.id) ? 'bg-good' : 'bg-[#dfe7f5]'}`} /></button>)}</nav><b className="ml-auto shrink-0 whitespace-nowrap tabular-nums">{i + 1} / {list.length}</b><ThemeSwitch /></header>
-    <div className={`grid flex-1 gap-3 p-3 lg:min-h-0 ${live ? 'lg:grid-cols-[clamp(340px,32vw,560px)_minmax(0,1fr)]' : make ? 'lg:grid-cols-[clamp(310px,27vw,420px)_minmax(0,1fr)]' : 'lg:grid-cols-[310px_minmax(0,1fr)]'}`}>
-      <aside className="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto"><div className="shrink-0">{ask ? <Air ask={ask} onLive={setLive} /> : corner}</div>
-        {make ? <Todo key={s.id} s={s} /> : <ol className="hidden card p-2.5 lg:block">{list.map((x, n) => <li key={x.id}><button onClick={() => go(n)} aria-current={n === i ? 'step' : undefined} className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left ${n === i ? 'bg-ice font-semibold text-royal' : 'hover:bg-page'}`}><span className="grid w-6 shrink-0 place-items-center text-good">{ok.includes(x.id) ? <Check size={18} strokeWidth={4} /> : <span className="text-sm font-bold text-mute">{n + 1}</span>}</span><span className="leading-tight">{x.title}</span></button></li>)}</ol>}</aside>
+    <div className={`grid flex-1 gap-3 p-3 lg:min-h-0 ${wide ? (make ? 'lg:grid-cols-[minmax(0,1fr)_clamp(600px,54vw,1000px)]' : 'lg:grid-cols-[minmax(0,1fr)_clamp(420px,34vw,640px)]') : live ? 'lg:grid-cols-[clamp(340px,32vw,560px)_minmax(0,1fr)]' : make ? 'lg:grid-cols-[clamp(310px,27vw,420px)_minmax(0,1fr)]' : 'lg:grid-cols-[310px_minmax(0,1fr)]'}`}>
+      <aside className={`${live ? 'max-lg:contents' : ''} flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto`}><div className={`shrink-0 ${live ? 'max-lg:sticky max-lg:top-2 max-lg:z-30' : ''} ${wide && !make ? 'lg:h-full' : ''}`}>{ask ? <Air ask={ask} onLive={setLive} wide={wide} onWide={setWide} tall={!make} /> : corner}</div>
+        {make ? <Todo key={s.id} s={s} /> : <ol className={`hidden card p-2.5 ${wide ? '' : 'lg:block'}`}>{list.map((x, n) => <li key={x.id}><button onClick={() => go(n)} aria-current={n === i ? 'step' : undefined} className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left ${n === i ? 'bg-ice font-semibold text-royal' : 'hover:bg-page'}`}><span className="grid w-6 shrink-0 place-items-center text-good">{ok.includes(x.id) ? <Check size={18} strokeWidth={4} /> : <span className="text-sm font-bold text-mute">{n + 1}</span>}</span><span className="leading-tight">{x.title}</span></button></li>)}</ol>}</aside>
       <section className="flex min-w-0 flex-col overflow-hidden card lg:min-h-0">
-        <div className={`relative flex-1 lg:min-h-0 ${make ? 'min-h-[85dvh]' : ''}`}>
-          {labOn && <iframe ref={frame} src={lab} title="Зертхана" allow="autoplay; fullscreen; microphone; camera" className={`absolute inset-0 h-full w-full ${make ? '' : 'pointer-events-none invisible'}`} />}
-          {!make && <main ref={main} className="relative h-full overflow-y-auto p-5 sm:p-8" data-scene={s.id}><p className="text-mute">{kinds[s.kind]}</p><h2 className="mb-6 text-3xl sm:text-4xl">{s.title}</h2><Body key={s.id} s={s} day={day} solved={solved} onDone={() => done(s.id)} finish={finish} /></main>}</div>
-        <footer className="flex items-center gap-3 border-t border-line p-3"><button className="btn btn-soft" disabled={!i} onClick={() => go(i - 1)}><ArrowLeft size={20} />Артқа</button>{make && <Checks key={s.id} s={s} frame={frame} solved={solved} onDone={() => done(s.id)} />}
+        <div ref={box} className={`relative flex-1 overflow-hidden lg:min-h-0 ${make ? 'min-h-[85dvh]' : ''}`}>
+          {labOn && <iframe ref={frame} src={`${import.meta.env.BASE_URL}${lab.slice(1)}`} title="Зертхана" style={fit} allow="autoplay; fullscreen; microphone; camera" className={`absolute inset-0 h-full w-full ${make ? '' : 'pointer-events-none invisible'}`} />}
+          {!make && <main ref={main} className="@container relative h-full overflow-y-auto p-5 sm:p-8" data-scene={s.id}><p className="text-mute">{kinds[s.kind]}</p><h2 className="mb-6 text-3xl sm:text-4xl">{s.title}</h2><Body key={s.id} s={s} day={day} solved={solved} onDone={() => done(s.id)} finish={finish} /></main>}</div>
+        <footer className="flex flex-wrap items-center gap-3 border-t border-line p-3"><button className="btn btn-soft" disabled={!i} onClick={() => go(i - 1)}><ArrowLeft size={20} />Артқа</button>{make && <Checks key={s.id} s={s} frame={frame} solved={solved} onDone={() => done(s.id)} />}
           <button className={`btn ml-auto ${solved ? 'btn-good' : 'btn-primary'}`} disabled={i === list.length - 1} onClick={() => { if (s.kind === 'result' || s.kind === 'theory') done(s.id); go(i + 1) }} data-testid="next">Келесі<ArrowRight size={20} /></button></footer></section>
     </div></div>
 }
 
 function Body({ s, day, solved, onDone, finish }: { s: Scene; day: CampDay; solved: boolean; onDone: () => void; finish?: ReactNode }) {
-  if (s.kind === 'result' || s.kind === 'end') return <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">{s.demo ? <Demo doc={s.demo} /> : <Pic id={day.pic} className="mx-auto w-56 card p-5" />}
+  if (s.kind === 'result' || s.kind === 'end') return <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">{s.demo ? <Demo doc={s.demo} /> : <Pic id={day.pic} className="mx-auto w-56 card p-5" />}
     <div><p className="mb-5 text-xl font-semibold">{s.text}</p><ul className="grid gap-3 text-lg">{s.parts.map((x) => <li key={x} className="flex gap-3"><Check className="mt-1 shrink-0 text-good" size={20} strokeWidth={3.6} />{x}</li>)}</ul>{s.kind === 'end' && <div className="mt-7">{finish}</div>}</div></div>
-  if (s.kind === 'theory') return <div className="grid items-start gap-8 xl:grid-cols-2"><div className="min-w-0"><ul className="grid gap-4 text-xl leading-relaxed">{s.points.map((x) => <li key={x} className="flex gap-3"><i className="mt-3 h-1.5 w-1.5 shrink-0 rounded-full bg-royal" />{x}</li>)}</ul>{s.demo && s.blocks && <div className="mt-7 overflow-x-auto"><Blocks list={s.blocks} /></div>}{(s.demo || s.board) && s.code && <Code text={s.code} />}</div>{s.demo ? <Demo doc={s.demo} axes={s.axes} /> : s.board ? <Board /> : s.blocks ? <Blocks list={s.blocks} /> : s.code && <Code text={s.code} />}</div>
+  if (s.kind === 'theory') return <div className="grid items-start gap-8 @3xl:grid-cols-2"><div className="min-w-0"><ul className="grid gap-4 text-xl leading-relaxed">{s.points.map((x) => <li key={x} className="flex gap-3"><i className="mt-3 h-1.5 w-1.5 shrink-0 rounded-full bg-royal" />{x}</li>)}</ul>{s.demo && s.blocks && <div className="mt-7 overflow-x-auto"><Blocks list={s.blocks} /></div>}{(s.demo || s.board) && s.code && <Code text={s.code} />}</div>{s.demo ? <Demo doc={s.demo} axes={s.axes} /> : s.board ? <Board /> : s.blocks ? <Blocks list={s.blocks} /> : s.code && <Code text={s.code} />}</div>
   if (s.kind === 'pick') return <Pick s={s} solved={solved} onDone={onDone} />
   if (s.kind === 'sort') return <Sort s={s} solved={solved} onDone={onDone} />
   if (s.kind === 'order') return <Order s={s} solved={solved} onDone={onDone} />
@@ -98,5 +105,5 @@ function Checks({ s, frame, solved, onDone }: Of<'make'> & { frame: React.RefObj
     const look = () => { let f: Facts | null = null; try { f = frame.current?.contentWindow?.labFacts?.() ?? null } catch { /* зертхана әлі ашылған жоқ */ } if (!f) return; if (s.lab && !told) { told = true; frame.current?.contentWindow?.labGo?.(s.lab); if (f.circuit?.lab !== s.lab) return } const r = s.checks.map((c) => c.ok(f)); setGood(r); if (r.every(Boolean)) cb.current() }
     look(); const t = setInterval(look, 1000); return () => clearInterval(t)
   }, [s, frame])
-  return <ul className="flex min-w-0 flex-1 flex-wrap justify-center gap-x-5 gap-y-1" aria-label="Тексеру">{s.checks.map((c, i) => { const on = good[i] ?? solved; return <li key={c.text} data-check={on ? 1 : 0} className={`flex items-center gap-2 font-bold leading-tight ${on ? 'text-good' : ''}`}><Box on={on} />{c.text}</li> })}</ul>
+  return <ul className="flex min-w-0 flex-1 flex-wrap justify-center gap-x-5 gap-y-1 max-sm:order-first max-sm:basis-full" aria-label="Тексеру">{s.checks.map((c, i) => { const on = good[i] ?? solved; return <li key={c.text} data-check={on ? 1 : 0} className={`flex items-center gap-2 font-bold leading-tight ${on ? 'text-good' : ''}`}><Box on={on} />{c.text}</li> })}</ul>
 }

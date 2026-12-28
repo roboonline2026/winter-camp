@@ -84,7 +84,7 @@ function Workshop({ id, day, initial, created, own }: { id: string; day: number;
   }
   const file = async () => { setNote('Файл дайындалып жатыр…'); try { await save(); await saveGameFile(doc, assets); if (id === 'my' && day === 4) completeStep('build4', 'shown', 0, { xp: 15, crystals: 1 }); setNote('Файл жүктелді') } catch { setNote('Файл жасалмады. Қайта көр.') } }
   const full = async () => { await save(); nav(`/play/${id}${day ? `?day=${day}` : ''}`) }
-  const lv = Math.min(level, doc.bgs.length), q = day ? `/day/${day}` : '/projects'
+  const lv = Math.min(level, doc.bgs.length), q = day ? `/live/${day}` : '/projects'
   const T = ({ t, icon: I, children }: { t: Tab; icon: typeof Blocks; children: string }) => <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`flex min-h-11 items-center gap-2 rounded-2xl px-3.5 font-extrabold ${tab === t ? 'bg-royal text-white' : 'bg-white'}`}><I size={19} />{children}</button>
   return <div className="min-h-dvh bg-page">{party && <Celebrate />}
     <header className="flex flex-wrap items-center gap-2 bg-white px-3 py-2 sm:px-5"><button className="icon-btn embed-hide" onClick={() => { void save().then(() => nav(q)) }} aria-label="Шығу"><ArrowLeft /></button><input className="field !min-h-11 !w-auto min-w-0 flex-1 sm:max-w-xs" value={doc.title} maxLength={28} aria-label="Ойын аты" onChange={(e) => { const title = e.target.value; setDoc((d) => ({ ...d, title })) }} /><span role="status" className="min-w-20 text-sm font-bold text-mute">{note}</span>

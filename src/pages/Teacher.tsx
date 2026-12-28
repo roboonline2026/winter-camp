@@ -93,7 +93,7 @@ function Notes({ d }: { d: CampDay }) {
 function Teach({ n, group }: { n: number; group: string }) {
   const d = campDay(n), nav = useNavigate(), [at, setAt] = useState(0), [ok, setOk] = useState<string[]>([])
   if (!d || !group) return <Navigate to="/teacher" replace />
-  return <Lesson day={d} corner={<AirLink group={group} />} lab={d.lab === 'circuit' ? '/circuit' : `/teacher/code/teacher-${d.id}`} at={at} ok={ok} onAt={setAt} onOk={(id) => setOk((x) => [...x, id])} onBack={() => nav(`/teacher?g=${group}`)} />
+  return <Lesson day={d} corner={<AirLink group={group} />} lab={d.lab === 'circuit' ? '/teacher/circuit' : `/teacher/code/teacher-${d.id}`} at={at} ok={ok} onAt={setAt} onOk={(id) => setOk((x) => [...x, id])} onBack={() => nav(`/teacher?g=${group}`)} />
 }
 const online = (t: string | null) => !!t && Date.now() - Date.parse(t) < 90000
 function Kids({ g, groups, pupils, act }: { g: Group; groups: Group[]; pupils: Pupil[]; act: Act }) {
