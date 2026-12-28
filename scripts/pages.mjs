@@ -9,6 +9,9 @@ if (base !== '/') for (const f of inside('scratch-editor/')) {
   if (r !== s) { writeFileSync(f, r); n++ }
 }
 if (base !== '/' && n < 2) throw new Error(`Зертхана мекенжайлары табылмады: ${n}`)
+// Зертхананың өз файлдары да ескі көшірмеден ашылмауы керек
+const page = new URL('scratch-editor/index.html', dist), v = Date.now().toString(36)
+writeFileSync(page, readFileSync(page, 'utf8').replace(/src="(kk|main)\.js"/g, `src="$1.js?v=${v}"`))
 // Нақты файлы бар бет 200 жауабымен ашылады, қалған мекенжайларды 404.html ашады
 const days = [1, 2, 3, 4, 5], learn = ['algorithms', 'tools', 'uno', 'coords', 'keys', 'ifs', 'testing', 'stages', 'sounds'], paths = [...learn.map((x) => `learn/${x}`), 'creator', 'costume', 'world', 'maker/new', 'play/my', 'circuit', 'teacher/circuit', 'code/my', 'code/new', 'sprite', 'studio', ...days.flatMap((d) => [`live/${d}`, `task/${d}`, `code/camp-${d}`, `code/home-${d}`, `teacher/lesson/${d}`, `teacher/code/teacher-${d}`])]
 for (const p of ['learn', 'maker', 'play', 'live', 'task', 'code', 'teacher/lesson', 'teacher/code']) mkdirSync(new URL(p, dist), { recursive: true })

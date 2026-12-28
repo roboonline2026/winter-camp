@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, RotateCcw } from 'lucide-react'
 import { Air, type Ask } from '@/components/Air'
 import { Board } from '@/components/Board'
 import { Blocks, OneBlock } from '@/components/ScratchBlocks'
+import { fresh } from '@/app/build'
 import { ThemeSwitch } from '@/components/ThemeSwitch'
 import { Pic } from '@/components/ui'
 import type { Blk } from '@/content/blocks'
@@ -50,7 +51,7 @@ export function Lesson({ day, lab, ask, corner, at, ok, onAt, onOk, onBack, fini
         {make ? <Todo key={s.id} s={s} /> : <ol className={`hidden card p-2.5 ${wide ? '' : 'lg:block'}`}>{list.map((x, n) => <li key={x.id}><button onClick={() => go(n)} aria-current={n === i ? 'step' : undefined} className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left ${n === i ? 'bg-ice font-semibold text-royal' : 'hover:bg-page'}`}><span className="grid w-6 shrink-0 place-items-center text-good">{ok.includes(x.id) ? <Check size={18} strokeWidth={4} /> : <span className="text-sm font-bold text-mute">{n + 1}</span>}</span><span className="leading-tight">{x.title}</span></button></li>)}</ol>}</aside>
       <section className="flex min-w-0 flex-col overflow-hidden card lg:min-h-0">
         <div ref={box} className={`relative flex-1 overflow-hidden lg:min-h-0 ${make ? 'min-h-[85dvh]' : ''}`}>
-          {labOn && <iframe ref={frame} src={`${import.meta.env.BASE_URL}${lab.slice(1)}`} title="Зертхана" style={fit} allow="autoplay; fullscreen; microphone; camera" className={`absolute inset-0 h-full w-full ${make ? '' : 'pointer-events-none invisible'}`} />}
+          {labOn && <iframe ref={frame} src={fresh(lab.slice(1))} title="Зертхана" style={fit} allow="autoplay; fullscreen; microphone; camera" className={`absolute inset-0 h-full w-full ${make ? '' : 'pointer-events-none invisible'}`} />}
           {!make && <main ref={main} className="@container relative h-full overflow-y-auto p-5 sm:p-8" data-scene={s.id}><p className="text-mute">{kinds[s.kind]}</p><h2 className="mb-6 text-3xl sm:text-4xl">{s.title}</h2><Body key={s.id} s={s} day={day} solved={solved} onDone={() => done(s.id)} finish={finish} /></main>}</div>
         <footer className={`flex flex-wrap items-center gap-3 border-t border-line ${make ? 'px-2 py-1.5 [&_.btn]:!min-h-10 [&_.btn]:!py-1' : 'p-3'}`}><button className="btn btn-soft" disabled={!i} onClick={() => go(i - 1)}><ArrowLeft size={20} />Артқа</button>{make && <Checks key={s.id} s={s} frame={frame} solved={solved} onDone={() => done(s.id)} />}
           <button className={`btn ml-auto ${solved ? 'btn-good' : 'btn-primary'}`} disabled={i === list.length - 1} onClick={() => { if (s.kind === 'result' || s.kind === 'theory') done(s.id); go(i + 1) }} data-testid="next">Келесі<ArrowRight size={20} /></button></footer></section>

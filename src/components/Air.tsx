@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Maximize2, Mic, Minimize2, MonitorUp, Video } from 'lucide-react'
+import { fresh } from '@/app/build'
 import type { ZoomPass } from '@/app/cloud'
 
 export type Ask = () => Promise<{ status: number; pass?: ZoomPass }>
@@ -54,7 +55,7 @@ export function Air({ ask, onLive, wide, onWide, tall }: { ask: Ask; onLive: (on
     setPass(r.pass); onLive(true)
   }
   return <section aria-label="Эфир" data-testid="air" data-big={big} data-wide={wide} className={`flex flex-col overflow-hidden bg-navy text-white ${big ? 'fixed inset-0 z-40' : `relative rounded-card ${wide && tall ? 'lg:h-full' : ''}`}`}>
-    {pass ? <><div ref={box} style={cut && !fill ? { height: cut.box } : undefined} className={`relative w-full overflow-hidden ${big ? 'min-h-0 flex-1' : wide ? `${cut ? '' : 'aspect-[16/11]'} ${tall ? 'lg:!aspect-auto lg:!h-auto lg:min-h-0 lg:flex-1' : ''}` : cut ? '' : 'aspect-[4/3]'}`}><iframe ref={frame} src={`${import.meta.env.BASE_URL}zoom/index.html`} title="Эфир" allow="camera; microphone; display-capture; fullscreen; autoplay" style={cut?.frame ?? { position: 'absolute', inset: 0, width: '100%', height: '100%' }} className="max-w-none border-0" /></div>
+    {pass ? <><div ref={box} style={cut && !fill ? { height: cut.box } : undefined} className={`relative w-full overflow-hidden ${big ? 'min-h-0 flex-1' : wide ? `${cut ? '' : 'aspect-[16/11]'} ${tall ? 'lg:!aspect-auto lg:!h-auto lg:min-h-0 lg:flex-1' : ''}` : cut ? '' : 'aspect-[4/3]'}`}><iframe ref={frame} src={fresh('zoom/index.html')} title="Эфир" allow="camera; microphone; display-capture; fullscreen; autoplay" style={cut?.frame ?? { position: 'absolute', inset: 0, width: '100%', height: '100%' }} className="max-w-none border-0" /></div>
       <div className="flex shrink-0 text-[15px]">{big ? <button className={`${key} bg-lamp !font-extrabold text-navy`} onClick={() => setBig(false)} data-testid="air-size"><ArrowLeft size={20} />Сабаққа оралу</button>
         : <><button className={`${key} hover:bg-white/10 max-lg:hidden`} onClick={() => onWide(!wide)} data-testid="air-wide">{wide ? <Minimize2 size={18} /> : <Maximize2 size={18} />}{wide ? 'Кішірейту' : 'Үлкейту'}</button><button className={`${key} hover:bg-white/10`} onClick={() => setBig(true)} data-testid="air-size"><Maximize2 size={18} />Толық экран</button></>}
         {share && <button className={`${key} hover:bg-white/10`} onClick={() => setBars(!bars)} data-testid="air-bars">{bars ? <MonitorUp size={18} /> : <Mic size={18} />}{bars ? 'Тек экран' : 'Микрофон, чат'}</button>}</div></>

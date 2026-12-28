@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Download, LocateFixed } from 'lucide-react'
+import { fresh as newest } from '@/app/build'
 import { codeId, embedded, pull, sync, useCamp } from '@/app/camp'
 import { db, newId } from '@/app/db'
 import { useHero } from '@/app/store'
@@ -10,7 +11,7 @@ import type { LabId } from '@/engine/circuit/types'
 import { makeStarter, type Starter } from '@/content/starters'
 import { Loading } from '@/components/ui'
 
-interface Lab { open: (d: Blob | Starter, changed: () => void) => Promise<void>; save: () => Promise<Blob>; picture: () => Promise<string>; home: () => void; facts: () => Facts | null }
+interface Lab { open: (d: Blob | Starter, changed: () => void) => Promise<void>; save: () => Promise<Blob>; picture: () => Promise<string>; home: () => number; facts: () => Facts | null }
 declare global { interface Window { lab?: Lab; labFlush?: () => Promise<boolean>; labFacts?: () => Facts | null; /** Arduino зертханасында жобаны ашу */ labGo?: (id: LabId) => void } }
 
 const shrink = async (url: string) => {
@@ -77,11 +78,11 @@ function Editor({ name }: { name: string }) {
     <header className={`flex items-center gap-2 bg-white px-3 ${embedded ? 'py-0.5 [&_.btn]:!min-h-10 [&_.btn]:!py-1 [&_.field]:!min-h-10 [&_.field]:!py-1' : 'py-2'}`}><button className="icon-btn embed-hide" onClick={() => void leave()} aria-label="Шығу"><ArrowLeft /></button>
       <input className="field !min-h-11 min-w-0 flex-1 sm:max-w-xs" value={title} maxLength={30} aria-label="Жоба аты" disabled={state !== 'ok'} onChange={(e) => { setTitle(e.target.value); touch() }} />
       <span role="status" className="min-w-0 flex-1 text-sm font-bold text-mute">{note}</span>
-      <button className="btn btn-soft !min-h-11" disabled={state !== 'ok'} onClick={() => lab()?.home()} title="Спрайт сахнадан шығып кетсе, осыны бас" data-testid="home-sprite"><LocateFixed size={20} /><span className="hidden md:inline">Спрайтты ортаға қою</span></button>
+      <button className="btn btn-soft !min-h-11" disabled={state !== 'ok'} onClick={() => { const n = lab()?.home() ?? 0; setNote(n ? 'Спрайт ортаға қойылды' : 'Бәрі сахнада тұр. Керек спрайтты төменнен таңдап, қайта бас.') }} title="Спрайт сахнадан шығып кетсе, осыны бас" data-testid="home-sprite"><LocateFixed size={20} /><span className="hidden md:inline">Спрайтты ортаға қою</span></button>
       <button className="btn btn-soft !min-h-11" disabled={state !== 'ok'} onClick={() => void file()} title="Файл етіп жүктеу"><Download size={20} /><span className="hidden md:inline">Файл етіп жүктеу</span></button></header>
     {!embedded && <p className="bg-warn-soft px-4 py-2 text-center font-bold text-warn md:hidden">Зертханада компьютерден жұмыс істеген ыңғайлы.</p>}
     <div className="relative min-h-0 flex-1">
-      <iframe ref={frame} src={`${import.meta.env.BASE_URL}scratch-editor/index.html`} title="Блок редакторы" allow="autoplay; fullscreen; microphone; camera" className="h-full w-full" onLoad={() => void start()} />
+      <iframe ref={frame} src={newest('scratch-editor/index.html')} title="Блок редакторы" allow="autoplay; fullscreen; microphone; camera" className="h-full w-full" onLoad={() => void start()} />
       {state !== 'ok' && <div className="absolute inset-0 grid place-items-center bg-page">{state === 'load' ? <Loading text="Зертхана ашылып жатыр…" /> : <div className="p-6 text-center"><h1 className="text-3xl">Зертхана ашылмады</h1><p className="my-3 text-lg text-mute">Интернетті тексеріп, бетті қайта жүктеп көр. Жобаң өшкен жоқ.</p><button className="btn btn-primary" onClick={() => location.reload()}>Қайта жүктеу</button></div>}</div>}
     </div></div>
 }

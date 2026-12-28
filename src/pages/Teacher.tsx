@@ -8,6 +8,7 @@ import { sb } from '@/app/teacher'
 import { camp, type CampDay, campDay } from '@/content/camp'
 import { AirLink } from '@/components/AirLink'
 import { LangSwitch } from '@/i18n/LangSwitch'
+import { fresh } from '@/app/build'
 import { ThemeSwitch } from '@/components/ThemeSwitch'
 import { Confirm, Loading, Modal } from '@/components/ui'
 import { scriptOf } from '@/content/script'
@@ -127,5 +128,5 @@ function Work({ student, id, group }: { student: string; id: string; group: stri
     try { if (!lab || !data) throw new Error('file'); await lab.open(data, () => {}); setState('ok') } catch (e) { console.error(e); setState('bad') }
   }
   return <div className="flex h-dvh flex-col bg-page"><header className="flex items-center gap-3 border-b border-line bg-white px-3 py-2"><button className="icon-btn" onClick={() => nav(`/teacher?g=${group}`)} aria-label="Оралу"><ArrowLeft /></button><h1 className="min-w-0 flex-1 truncate text-xl">{title}</h1><span className="text-sm font-bold text-mute">Тек көру: өзгерісің сақталмайды</span></header>
-    <div className="relative min-h-0 flex-1"><iframe ref={frame} src={`${import.meta.env.BASE_URL}scratch-editor/index.html`} title="Баланың жобасы" className="h-full w-full" onLoad={() => void start()} />{state !== 'ok' && <div className="absolute inset-0 grid place-items-center bg-page">{state === 'load' ? <Loading text="Жоба ашылып жатыр…" /> : <b className="text-xl">Жоба ашылмады.</b>}</div>}</div></div>
+    <div className="relative min-h-0 flex-1"><iframe ref={frame} src={fresh('scratch-editor/index.html')} title="Баланың жобасы" className="h-full w-full" onLoad={() => void start()} />{state !== 'ok' && <div className="absolute inset-0 grid place-items-center bg-page">{state === 'load' ? <Loading text="Жоба ашылып жатыр…" /> : <b className="text-xl">Жоба ашылмады.</b>}</div>}</div></div>
 }

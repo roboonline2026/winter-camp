@@ -43,10 +43,13 @@
     save: () => vm.saveProjectSb3(),
     /** Сахнадан шығып кеткен спрайтты ортаға қояды: таңдалған спрайтты, ал сахна таңдалса, шетте қалғандардың бәрін */
     home() {
-      const t = vm.editingTarget, list = t && !t.isStage ? [t] : vm.runtime.targets.filter((x) => x.isOriginal && !x.isStage && (Math.abs(x.x) > 215 || Math.abs(x.y) > 155))
+      // Шетінен 4 px асып тұрса да, спрайт сахнадан шыққан болып саналады
+      const out = (x) => { const r = x.getBounds(); return !x.visible || !r || r.left < -244 || r.right > 244 || r.bottom < -184 || r.top > 184 }
+      const t = vm.editingTarget, list = t && !t.isStage ? [t] : vm.runtime.targets.filter((x) => x.isOriginal && !x.isStage && out(x))
       vm.stopAll()
       for (const x of list) { x.setXY(0, 0, true); x.setVisible(true) }
       vm.emitTargetsUpdate(); vm.runtime.emitProjectChanged(); vm.runtime.requestRedraw()
+      return list.length
     },
     picture: () => new Promise((ok) => { vm.renderer.requestSnapshot(ok); vm.renderer.draw() }),
     /** Сабақ қадамы орындалды ма: бағдарламалардың құрылымы (src/content/script.ts) */
