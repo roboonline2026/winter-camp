@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Download } from 'lucide-react'
+import { ArrowLeft, Download, LocateFixed } from 'lucide-react'
 import { codeId, embedded, pull, sync, useCamp } from '@/app/camp'
 import { db, newId } from '@/app/db'
 import { useHero } from '@/app/store'
@@ -10,7 +10,7 @@ import type { LabId } from '@/engine/circuit/types'
 import { makeStarter, type Starter } from '@/content/starters'
 import { Loading } from '@/components/ui'
 
-interface Lab { open: (d: Blob | Starter, changed: () => void) => Promise<void>; save: () => Promise<Blob>; picture: () => Promise<string>; facts: () => Facts | null }
+interface Lab { open: (d: Blob | Starter, changed: () => void) => Promise<void>; save: () => Promise<Blob>; picture: () => Promise<string>; home: () => void; facts: () => Facts | null }
 declare global { interface Window { lab?: Lab; labFlush?: () => Promise<boolean>; labFacts?: () => Facts | null; /** Arduino зертханасында жобаны ашу */ labGo?: (id: LabId) => void } }
 
 const shrink = async (url: string) => {
@@ -74,9 +74,10 @@ function Editor({ name }: { name: string }) {
   const file = async () => { try { const l = lab(); if (l) saveBlob(await l.save(), title) } catch { setNote('Файл жасалмады. Қайта көр.') } }
 
   return <div className="flex h-dvh flex-col bg-page">
-    <header className="flex items-center gap-2 bg-white px-3 py-2"><button className="icon-btn embed-hide" onClick={() => void leave()} aria-label="Шығу"><ArrowLeft /></button>
+    <header className={`flex items-center gap-2 bg-white px-3 ${embedded ? 'py-0.5 [&_.btn]:!min-h-10 [&_.btn]:!py-1 [&_.field]:!min-h-10 [&_.field]:!py-1' : 'py-2'}`}><button className="icon-btn embed-hide" onClick={() => void leave()} aria-label="Шығу"><ArrowLeft /></button>
       <input className="field !min-h-11 min-w-0 flex-1 sm:max-w-xs" value={title} maxLength={30} aria-label="Жоба аты" disabled={state !== 'ok'} onChange={(e) => { setTitle(e.target.value); touch() }} />
       <span role="status" className="min-w-0 flex-1 text-sm font-bold text-mute">{note}</span>
+      <button className="btn btn-soft !min-h-11" disabled={state !== 'ok'} onClick={() => lab()?.home()} title="Спрайт сахнадан шығып кетсе, осыны бас" data-testid="home-sprite"><LocateFixed size={20} /><span className="hidden md:inline">Спрайтты ортаға қою</span></button>
       <button className="btn btn-soft !min-h-11" disabled={state !== 'ok'} onClick={() => void file()} title="Файл етіп жүктеу"><Download size={20} /><span className="hidden md:inline">Файл етіп жүктеу</span></button></header>
     {!embedded && <p className="bg-warn-soft px-4 py-2 text-center font-bold text-warn md:hidden">Зертханада компьютерден жұмыс істеген ыңғайлы.</p>}
     <div className="relative min-h-0 flex-1">

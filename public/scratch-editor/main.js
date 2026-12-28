@@ -8,7 +8,7 @@
   const state = new GUI.EditorState({ locale: localStorage.getItem('genius-lab-lang') === 'ru' ? 'ru' : 'kk' })
   // Терезе тарылса (мысалы, Zoom үлкейгенде), сахна кішірейіп, блоктарға орын қалады
   let small = false
-  const fit = () => { const s = innerWidth < 1200; if (s !== small) { small = s; state.dispatch(GUI.setStageSize(s ? 'small' : 'large')) } }
+  const fit = () => { const s = innerWidth < 1200 || innerHeight < 620; if (s !== small) { small = s; state.dispatch(GUI.setStageSize(s ? 'small' : 'large')) } }
   fit(); addEventListener('resize', fit)
   GUI.createStandaloneRoot(state, app).render({
     basePath: '/scratch-editor/vendor/', menuBarHidden: true, canSave: false, canEditTitle: false, backpackVisible: false, projectId: '0',
@@ -41,6 +41,13 @@
       setTimeout(() => { quiet = false }, 600)
     },
     save: () => vm.saveProjectSb3(),
+    /** Сахнадан шығып кеткен спрайтты ортаға қояды: таңдалған спрайтты, ал сахна таңдалса, шетте қалғандардың бәрін */
+    home() {
+      const t = vm.editingTarget, list = t && !t.isStage ? [t] : vm.runtime.targets.filter((x) => x.isOriginal && !x.isStage && (Math.abs(x.x) > 215 || Math.abs(x.y) > 155))
+      vm.stopAll()
+      for (const x of list) { x.setXY(0, 0, true); x.setVisible(true) }
+      vm.emitTargetsUpdate(); vm.runtime.emitProjectChanged(); vm.runtime.requestRedraw()
+    },
     picture: () => new Promise((ok) => { vm.renderer.requestSnapshot(ok); vm.renderer.draw() }),
     /** Сабақ қадамы орындалды ма: бағдарламалардың құрылымы (src/content/script.ts) */
     facts() {

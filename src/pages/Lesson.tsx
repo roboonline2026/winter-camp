@@ -32,11 +32,11 @@ export function Lesson({ day, lab, ask, corner, at, ok, onAt, onOk, onBack, fini
   const frame = useRef<HTMLIFrameElement>(null), [live, setLive] = useState(false), [wide, setWide] = useState(false), [labOn, setLabOn] = useState(make)
   // Зертхана бірінші керек болардан бір қадам бұрын жүктеледі де, сабақ біткенше жабылмайды: жоба сақталып тұрады
   useEffect(() => { if (make || list[i + 1]?.kind === 'make') setLabOn(true); main.current?.scrollTo(0, 0) }, [i]) // eslint-disable-line
-  // Scratch редакторына кемінде 890 px керек. Орын тар болса, терезе тұтас кішірейеді, сахна кесілмейді. Телефонда өз өлшемінде қалады
+  // Scratch редакторына кемінде 890×600 px керек. Орын аз болса, терезе тұтас кішірейеді: сахна кесілмейді, батырмалар спрайттарды жаппайды. Телефонда өз өлшемінде қалады
   const box = useRef<HTMLDivElement>(null), [fit, setFit] = useState<CSSProperties>()
   useEffect(() => {
     if (lab.endsWith('/circuit')) return
-    const o = new ResizeObserver(([e]) => { const { width: w, height: h } = e.contentRect; setFit(w >= 600 && w < 890 ? { width: 890, height: (h * 890) / w, transform: `scale(${w / 890})`, transformOrigin: '0 0' } : undefined) })
+    const o = new ResizeObserver(([e]) => { const { width: w, height: h } = e.contentRect; const k = Math.max(0.68, Math.min(1, w / 890, h / 600)); setFit(w >= 600 && k < 1 ? { width: w / k, height: h / k, transform: `scale(${k})`, transformOrigin: '0 0' } : undefined) })
     o.observe(box.current!); return () => o.disconnect()
   }, [lab])
   const flush = async () => (await frame.current?.contentWindow?.labFlush?.()) !== false
@@ -45,14 +45,14 @@ export function Lesson({ day, lab, ask, corner, at, ok, onAt, onOk, onBack, fini
   return <div className="flex min-h-dvh flex-col bg-page lg:h-dvh">
     <header className="flex items-center gap-3 border-b border-line bg-white px-3 py-2 sm:px-5"><button className="icon-btn" onClick={() => void flush().then((x) => x && onBack())} aria-label="Сабақтан шығу"><ArrowLeft /></button><h1 className="min-w-0 truncate text-xl md:shrink-0">{`${day.id}-күн. ${day.title}`}</h1>
       <nav className="hidden min-w-0 flex-1 gap-1 md:flex" aria-label="Сабақ қадамдары">{list.map((x, n) => <button key={x.id} onClick={() => go(n)} title={`${kinds[x.kind]}: ${x.title}`} aria-label={`${n + 1}. ${x.title}`} aria-current={n === i ? 'step' : undefined} className="flex h-10 min-w-0 flex-1 items-center"><i className={`h-1.5 w-full rounded-full ${n === i ? 'bg-royal' : ok.includes(x.id) ? 'bg-good' : 'bg-[#dfe7f5]'}`} /></button>)}</nav><b className="ml-auto shrink-0 whitespace-nowrap tabular-nums">{i + 1} / {list.length}</b><ThemeSwitch /></header>
-    <div className={`grid flex-1 gap-3 p-3 lg:min-h-0 ${wide ? (make ? 'lg:grid-cols-[minmax(0,1fr)_clamp(600px,54vw,1000px)]' : 'lg:grid-cols-[minmax(0,1fr)_clamp(420px,34vw,640px)]') : live ? 'lg:grid-cols-[clamp(340px,32vw,560px)_minmax(0,1fr)]' : make ? 'lg:grid-cols-[clamp(310px,27vw,420px)_minmax(0,1fr)]' : 'lg:grid-cols-[310px_minmax(0,1fr)]'}`}>
+    <div className={`grid flex-1 gap-3 p-3 lg:min-h-0 ${make ? 'lg:gap-2 lg:p-2' : ''} ${wide ? (make ? 'lg:grid-cols-[minmax(0,1fr)_clamp(600px,54vw,1000px)]' : 'lg:grid-cols-[minmax(0,1fr)_clamp(420px,34vw,640px)]') : live ? 'lg:grid-cols-[clamp(340px,32vw,560px)_minmax(0,1fr)]' : make ? 'lg:grid-cols-[clamp(310px,27vw,420px)_minmax(0,1fr)]' : 'lg:grid-cols-[310px_minmax(0,1fr)]'}`}>
       <aside className={`${live ? 'max-lg:contents' : ''} flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto`}><div className={`shrink-0 ${live ? 'max-lg:sticky max-lg:top-2 max-lg:z-30' : ''} ${wide && !make ? 'lg:h-full' : ''}`}>{ask ? <Air ask={ask} onLive={setLive} wide={wide} onWide={setWide} tall={!make} /> : corner}</div>
         {make ? <Todo key={s.id} s={s} /> : <ol className={`hidden card p-2.5 ${wide ? '' : 'lg:block'}`}>{list.map((x, n) => <li key={x.id}><button onClick={() => go(n)} aria-current={n === i ? 'step' : undefined} className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left ${n === i ? 'bg-ice font-semibold text-royal' : 'hover:bg-page'}`}><span className="grid w-6 shrink-0 place-items-center text-good">{ok.includes(x.id) ? <Check size={18} strokeWidth={4} /> : <span className="text-sm font-bold text-mute">{n + 1}</span>}</span><span className="leading-tight">{x.title}</span></button></li>)}</ol>}</aside>
       <section className="flex min-w-0 flex-col overflow-hidden card lg:min-h-0">
         <div ref={box} className={`relative flex-1 overflow-hidden lg:min-h-0 ${make ? 'min-h-[85dvh]' : ''}`}>
           {labOn && <iframe ref={frame} src={`${import.meta.env.BASE_URL}${lab.slice(1)}`} title="Зертхана" style={fit} allow="autoplay; fullscreen; microphone; camera" className={`absolute inset-0 h-full w-full ${make ? '' : 'pointer-events-none invisible'}`} />}
           {!make && <main ref={main} className="@container relative h-full overflow-y-auto p-5 sm:p-8" data-scene={s.id}><p className="text-mute">{kinds[s.kind]}</p><h2 className="mb-6 text-3xl sm:text-4xl">{s.title}</h2><Body key={s.id} s={s} day={day} solved={solved} onDone={() => done(s.id)} finish={finish} /></main>}</div>
-        <footer className="flex flex-wrap items-center gap-3 border-t border-line p-3"><button className="btn btn-soft" disabled={!i} onClick={() => go(i - 1)}><ArrowLeft size={20} />Артқа</button>{make && <Checks key={s.id} s={s} frame={frame} solved={solved} onDone={() => done(s.id)} />}
+        <footer className={`flex flex-wrap items-center gap-3 border-t border-line ${make ? 'px-2 py-1.5 [&_.btn]:!min-h-10 [&_.btn]:!py-1' : 'p-3'}`}><button className="btn btn-soft" disabled={!i} onClick={() => go(i - 1)}><ArrowLeft size={20} />Артқа</button>{make && <Checks key={s.id} s={s} frame={frame} solved={solved} onDone={() => done(s.id)} />}
           <button className={`btn ml-auto ${solved ? 'btn-good' : 'btn-primary'}`} disabled={i === list.length - 1} onClick={() => { if (s.kind === 'result' || s.kind === 'theory') done(s.id); go(i + 1) }} data-testid="next">Келесі<ArrowRight size={20} /></button></footer></section>
     </div></div>
 }
