@@ -13,7 +13,7 @@
     try {
       ZoomMtg.setZoomJSLib(S + V + '/lib', '/av'); ZoomMtg.preLoadWasm(); ZoomMtg.prepareWebSDK()
       await Promise.resolve(ZoomMtg.i18n.load('ru-RU')).catch(() => {})
-      await call(ZoomMtg.init, { leaveUrl: location.origin + location.pathname + '?left', patchJsMedia: true, disablePreview: true, disableInvite: true })
+      await call(ZoomMtg.init, { leaveUrl: location.origin + location.pathname + '?left', patchJsMedia: true, sharingMode: 'fit', disablePreview: true, disableInvite: true })
       // Экранды басқа адам бөліссе, Zoom түрін unknown дейді; баланың өз экраны өзіне үлкеймейді
       ZoomMtg.inMeetingServiceListener('onShareContentChange', (d) => { const on = d && d.sharingStatus === 'sharing'; if (!on || !d.sharingType || d.sharingType === 'unknown') tell('share', { on }) })
       await call(ZoomMtg.join, { signature: p.signature, meetingNumber: p.number, passWord: p.pass, userName: p.name })
