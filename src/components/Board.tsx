@@ -1,0 +1,10 @@
+const chip = '#1C2130', mark = '#1F41BC'
+const Pins = ({ x, y, list, up }: { x: number; y: number; list: string[]; up?: boolean }) => <g><rect x={x - 11} y={y - 11} width={list.length * 22} height="22" fill={chip} />{list.map((p, i) => <g key={p + i}><circle cx={x + i * 22} cy={y} r="4.5" fill="#B9C3D6" /><text x={x + i * 22} y={y + (up ? 25 : -17)} textAnchor="middle" fontSize={p.length > 2 ? 9.5 : 12} fontWeight="800" fill="#fff">{p}</text></g>)}</g>
+const Tag = ({ x, y, to, text, w }: { x: number; y: number; to: [number, number]; text: string; w: number }) => <g><path d={`M${x} ${y}L${to[0]} ${to[1]}`} stroke={mark} strokeWidth="3" /><rect x={x - w / 2} y={y - 17} width={w} height="34" rx="10" fill={mark} /><text x={x} y={y + 6} textAnchor="middle" fontSize="17" fontWeight="800" fill="#fff">{text}</text></g>
+/** Arduino UNO тақтасының сызбасы: аяқтардың орны нағыз тақтадағыдай */
+export const Board = () => <svg viewBox="0 0 640 440" role="img" aria-label="Arduino UNO тақтасы" className="w-full card">
+  <path d="M110 80h400l24 24v256H110z" fill="#0B7A85" /><rect x="78" y="118" width="84" height="66" rx="5" fill="#C8D0DC" /><rect x="88" y="290" width="70" height="50" rx="5" fill={chip} />
+  <Pins x={184} y={98} up list={['', 'GND', '13', '12', '11', '10', '9', '8']} /><Pins x={372} y={98} up list={['7', '6', '5', '4', '3', '2', '1', '0']} />
+  <Pins x={232} y={344} list={['', '', '5V', 'GND', 'GND', '']} /><Pins x={400} y={344} list={['A0', 'A1', 'A2', 'A3', 'A4', 'A5']} />
+  <rect x="300" y="232" width="190" height="42" rx="5" fill={chip} /><text x="395" y="259" textAnchor="middle" fontSize="14" fontWeight="700" fill="#B9C3D6">ATmega328P</text><text x="250" y="212" textAnchor="middle" fontSize="42" fontWeight="900" fill="#fff">UNO</text>
+  <Tag x={70} y={60} to={[110, 130]} w={64} text="USB" /><Tag x={360} y={36} to={[360, 88]} w={250} text="Сигнал аяқтары: 0–13" /><Tag x={548} y={206} to={[488, 240]} w={168} text="Микроконтроллер" /><Tag x={215} y={410} to={[287, 356]} w={190} text="Қуат: 5V және GND" /><Tag x={465} y={410} to={[455, 356]} w={210} text="Өлшеу аяқтары: A0–A5" /></svg>

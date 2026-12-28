@@ -46,7 +46,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     goStep(lesson.id, Math.max(0, i))
   }
   if (end) return <Finish lesson={lesson} onBack={() => { setEnd(false); goStep(lesson.id, 0) }} />
-  return <div className="flex h-dvh flex-col bg-ice">
+  return <div className="flex h-dvh flex-col bg-page">
     <header className="flex items-center gap-3 bg-white px-3 py-2 sm:px-5">
       <button className="icon-btn" onClick={() => nav('/home')} aria-label="Сабақтан шығу"><X /></button>
       <div className="flex min-w-0 flex-1 gap-1" role="navigation" aria-label="Сабақ қадамдары">{lesson.steps.map((s, i) => { const ok = doneSteps.includes(s.id), can = ok || i <= idx || (i > 0 && doneSteps.includes(lesson.steps[i - 1].id)) || s.optional && p?.done; return <button key={s.id} disabled={!can} onClick={() => go(i)} aria-label={`${i + 1}. ${s.title}${ok ? ', орындалды' : ''}`} aria-current={i === idx ? 'step' : undefined} title={s.title} className="group flex h-9 min-w-0 flex-1 items-center"><i className={`h-3 w-full rounded-full transition-colors ${i === idx ? 'bg-lamp ring-2 ring-[#d99f12]' : ok ? 'bg-good' : 'bg-[#d3dff6]'} ${can ? 'group-hover:opacity-70' : ''}`} /></button> })}</div>
@@ -98,14 +98,14 @@ function StepView({ lesson, step, idx, done, onGo }: { lesson: Lesson; step: Les
     <main className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
       <div className={`mx-auto flex min-h-full flex-col ${a.kind === 'draw' || a.kind === 'game' ? 'max-w-[1280px]' : 'max-w-5xl'}`}>
         <div className="mb-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center"><h1 className="text-2xl sm:text-3xl">{step.title}</h1>{step.optional && <span className="rounded-full bg-lamp px-3 py-0.5 text-sm font-extrabold">Қалауың бойынша</span>}</div>
-        {demoScene || (watch && Scene) ? <div className="mx-auto aspect-video w-full max-w-[min(100%,calc((100dvh-290px)*1.78))] overflow-hidden rounded-[26px] bg-white shadow-[0_0_0_2px_#d5dff5]" data-testid="scene"><Scene seg={n.seg} segP={n.segP} t={n.t} demo={demo!} /></div>
+        {demoScene || (watch && Scene) ? <div className="mx-auto aspect-video w-full max-w-[min(100%,calc((100dvh-290px)*1.78))] overflow-hidden card" data-testid="scene"><Scene seg={n.seg} segP={n.segP} t={n.t} demo={demo!} /></div>
           : a.kind === 'draw' && editor ? <DrawStep key={round > 900 ? 1 : 0} step={step} editor={editor} frame={frame} solved={solved} onSolve={finish} onMistake={miss} fails={fails} />
-          : Act ? <div className={a.kind === 'game' ? '' : 'my-auto rounded-[26px] py-2'}><Act action={a} step={step} solved={solved} onSolve={finish} onMistake={miss} /></div> : null}
-        {hint >= 0 && !solved && step.hints[hint] && <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-4 flex max-w-2xl items-center gap-3 rounded-[22px] bg-[#fff6d9] px-4 py-3" role="status"><Lightbulb className="shrink-0 text-[#b98208]" /><p className="font-bold">{step.hints[hint]}</p>{hint < step.hints.length - 1 && <button className="btn btn-ghost shrink-0 !min-h-10 !px-3" onClick={() => setHint(hint + 1)}>Тағы</button>}</motion.div>}
+          : Act ? <div className={a.kind === 'game' ? '' : 'my-auto rounded-card py-2'}><Act action={a} step={step} solved={solved} onSolve={finish} onMistake={miss} /></div> : null}
+        {hint >= 0 && !solved && step.hints[hint] && <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-4 flex max-w-2xl items-center gap-3 rounded-card bg-[#fff6d9] px-4 py-3" role="status"><Lightbulb className="shrink-0 text-[#b98208]" /><p className="font-bold">{step.hints[hint]}</p>{hint < step.hints.length - 1 && <button className="btn btn-ghost shrink-0 !min-h-10 !px-3" onClick={() => setHint(hint + 1)}>Тағы</button>}</motion.div>}
       </div>
     </main>
     <AnimatePresence>{note && <motion.div key={note.text} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} role="status" className={`flex items-center justify-center gap-3 px-4 py-3 text-center font-extrabold ${note.ok ? 'bg-good-soft text-good' : 'bg-warn-soft text-warn'}`} data-testid={note.ok ? 'ok' : 'miss'}>{note.ok && <Check className="shrink-0" />}<span>{note.text}</span>{note.ok && !done && step.reward.crystals ? <Gems n={step.reward.crystals} /> : null}</motion.div>}</AnimatePresence>
-    <footer className="border-t-2 border-line bg-white px-3 py-2.5 sm:px-6"><div className="mx-auto grid max-w-[1280px] items-center gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
+    <footer className="border-t border-line bg-white px-3 py-2.5 sm:px-6"><div className="mx-auto grid max-w-[1280px] items-center gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
       <Narrator n={n} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <button className="btn btn-soft !px-3" disabled={!idx} onClick={() => onGo(idx - 1)} aria-label="Алдыңғы қадам"><ArrowLeft size={20} /></button>
@@ -150,7 +150,7 @@ function Finish({ lesson, onBack }: { lesson: Lesson; onBack: () => void }) {
   const nav = useNavigate(), a = useApp((s) => s.activities[lesson.id])
   const must = lesson.steps.filter((s) => !s.optional), left = must.filter((s) => !a?.doneSteps.includes(s.id))
   const goStep = useApp((s) => s.goStep)
-  return <div className="grid min-h-dvh place-items-center bg-ice p-5">{!left.length && <Celebrate />}<div className="w-full max-w-lg rounded-[28px] bg-white p-8 text-center"><Spark className="mx-auto w-28" mood={left.length ? 'think' : 'happy'} />
+  return <div className="grid min-h-dvh place-items-center bg-page p-5">{!left.length && <Celebrate />}<div className="w-full max-w-lg card p-8 text-center"><Spark className="mx-auto w-28" mood={left.length ? 'think' : 'happy'} />
     <h1 className="mt-3 text-3xl">{left.length ? 'Сәл ғана қалды' : 'Сабақ аяқталды!'}</h1><p className="mt-2 text-lg text-mute">{left.length ? `«${left[0].title}» қадамы әлі орындалмаған.` : `«${lesson.title}» сабағының ${a?.doneSteps.length ?? 0} қадамын орындадың.`}</p>
     <div className="mt-6 grid gap-3">{left.length ? <button className="btn btn-primary" onClick={() => { goStep(lesson.id, lesson.steps.indexOf(left[0])); onBack2() }}>Сол қадамға оралу</button> : <button className="btn btn-primary" onClick={() => nav('/home')}>Бүгінгі бетке оралу<ArrowRight size={20} /></button>}<button className="btn btn-soft" onClick={onBack}>Басынан қайталау</button>{left.length > 0 && <button className="btn btn-ghost" onClick={() => nav('/home')}>Бүгінгі бетке оралу</button>}</div></div></div>
   function onBack2() { const i = lesson.steps.indexOf(left[0]); onBack(); goStep(lesson.id, i) }

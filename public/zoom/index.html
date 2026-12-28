@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="kk">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Zoom</title>
+<style>html,body{margin:0;height:100%;background:#10205c}</style></head>
+<body>
+<script>
+  // Бұл бет сайттың ішіндегі iframe-де ғана ашылады: Zoom-ның өз стильдері сайтқа араласпайды
+  const V = '6.10.5', S = 'https://source.zoom.us/', tell = (type, info) => parent.postMessage({ zoom: type, info }, location.origin)
+  const add = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = S + src; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.append(s) })
+  const why = (e) => ({ code: e && (e.errorCode ?? e.code), text: String((e && (e.errorMessage || e.message || e.reason)) || e).slice(0, 300) })
+  const call = (f, o) => new Promise((success, error) => f({ ...o, success, error }))
+  async function join(p) {
+    try {
+      ZoomMtg.setZoomJSLib(S + V + '/lib', '/av'); ZoomMtg.preLoadWasm(); ZoomMtg.prepareWebSDK()
+      await Promise.resolve(ZoomMtg.i18n.load('ru-RU')).catch(() => {})
+      await call(ZoomMtg.init, { leaveUrl: location.origin + location.pathname + '?left', patchJsMedia: true, disablePreview: true, disableInvite: true })
+      // Экранды басқа адам бөліссе, Zoom түрін unknown дейді; баланың өз экраны өзіне үлкеймейді
+      ZoomMtg.inMeetingServiceListener('onShareContentChange', (d) => { const on = d && d.sharingStatus === 'sharing'; if (!on || !d.sharingType || d.sharingType === 'unknown') tell('share', { on }) })
+      await call(ZoomMtg.join, { signature: p.signature, meetingNumber: p.number, passWord: p.pass, userName: p.name })
+      tell('joined')
+    } catch (e) { console.error('zoom', e); tell('error', why(e)) }
+  }
+  if (parent === window) location.replace('../')
+  else if (location.search === '?left') tell('left')
+  else (async () => {
+    try {
+      for (const f of ['react', 'react-dom', 'redux', 'redux-thunk', 'react-redux', 'lodash']) await add(V + '/lib/vendor/' + f + '.min.js')
+      await add('zoom-meeting-' + V + '.min.js')
+      addEventListener('message', (e) => { if (e.origin === location.origin && e.source === parent && e.data && e.data.zoomJoin) void join(e.data.zoomJoin) }, { once: false })
+      tell('ready')
+    } catch (e) { tell('error', why(e)) }
+  })()
+</script>
+</body>
+</html>

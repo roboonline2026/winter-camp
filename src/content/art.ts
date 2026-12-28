@@ -66,6 +66,7 @@ export const emotions: { id: string; title: string; nodes: (cy: number, colors?:
 
 const wheel = (x: number, y: number) => [el(x, y, 46, 46, C.ink), el(x, y, 18, 18, '#DCE7FB')]
 export const pictures = {
+  key: name('key', [el(170, 300, 90, 90, null, { stroke: C.yellow, sw: 46 }), rc(262, 278, 270, 44, C.yellow, { round: 10 }), rc(410, 310, 40, 74, C.yellow, { round: 8 }), rc(484, 310, 40, 94, C.yellow, { round: 8 })]),
   tree: name('tree', [rc(272, 470, 56, 90, C.brown, { round: 6 }), tr(130, 290, 340, 200, C.dgreen), tr(165, 180, 270, 180, C.green), tr(205, 70, 190, 160, '#37B983')]),
   house: name('house', [rc(140, 270, 320, 270, '#C98A55'), tr(95, 90, 410, 190, C.royal), rc(260, 390, 84, 150, '#6B4128', { round: 8 }), rc(172, 320, 64, 64, C.yellow, { round: 6 }), rc(366, 320, 64, 64, C.yellow, { round: 6 }), el(328, 468, 7, 7, C.yellow)]),
   car: name('car', [rc(80, 320, 440, 130, C.red, { round: 34 }), rc(170, 220, 240, 120, C.red, { round: 34 }), rc(194, 244, 88, 74, '#CFE9FF', { round: 12 }), rc(298, 244, 88, 74, '#CFE9FF', { round: 12 }), ...wheel(180, 450), ...wheel(420, 450)]),

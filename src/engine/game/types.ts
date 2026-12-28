@@ -31,5 +31,5 @@ export interface GSprite {
   scripts: Script[]
 }
 export interface Background { preset?: string; nodes?: DNode[]; name?: string }
-export interface GameDoc { v: 1; title: string; intro: string; menu: boolean; bgs: Background[]; sprites: GSprite[]; winText: string; loseText: string }
+export interface GameDoc { v: 1; title: string; intro: string; menu: boolean; bgs: Background[]; sprites: GSprite[]; winText: string; loseText: string; /** айнымалының осы ойындағы аты */ labels?: Partial<Record<VarId, string>> }
 export interface Assets { hero: { urls: [string, string]; w: number; h: number; walk: boolean; name: string } | null }

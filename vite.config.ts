@@ -2,9 +2,12 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
+import { translate } from './scripts/i18n.mjs'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // GitHub Pages сайтты /репо-аты/ ішінде ашады, басқа жерде түбірден
+  base: process.env.SITE_BASE ?? '/',
+  plugins: [translate(), react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { port: 5180 },
   test: { environment: 'node', include: ['tests/**/*.test.ts'] },

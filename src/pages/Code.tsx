@@ -5,11 +5,13 @@ import { codeId, embedded, pull, sync, useCamp } from '@/app/camp'
 import { db, newId } from '@/app/db'
 import { useHero } from '@/app/store'
 import { campDay } from '@/content/camp'
+import type { Facts } from '@/content/script'
+import type { LabId } from '@/engine/circuit/types'
 import { makeStarter, type Starter } from '@/content/starters'
 import { Loading } from '@/components/ui'
 
-interface Lab { open: (d: Blob | Starter, changed: () => void) => Promise<void>; save: () => Promise<Blob>; picture: () => Promise<string> }
-declare global { interface Window { lab?: Lab; labFlush?: () => Promise<boolean> } }
+interface Lab { open: (d: Blob | Starter, changed: () => void) => Promise<void>; save: () => Promise<Blob>; picture: () => Promise<string>; facts: () => Facts | null }
+declare global { interface Window { lab?: Lab; labFlush?: () => Promise<boolean>; labFacts?: () => Facts | null; /** Arduino зертханасында жобаны ашу */ labGo?: (id: LabId) => void } }
 
 const shrink = async (url: string) => {
   const img = new Image(); img.src = url; await img.decode()
@@ -21,8 +23,8 @@ export const saveBlob = (b: Blob, name: string) => {
   a.href = url; a.download = `${name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'joba'}.sb3`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000)
 }
 const plan = (name: string) => {
-  const m = /^(camp|home)-([1-5])$/.exec(name), d = m && campDay(+m[2])
-  return d ? { title: m[1] === 'camp' ? d.title : d.home.title, day: m[1] === 'camp' ? d.id : 0 } : { title: name === 'my' ? 'Еркін жобам' : 'Жаңа жоба', day: 0 }
+  const m = /^(camp|home|teacher)-([1-5])$/.exec(name), d = m && campDay(+m[2])
+  return d ? { title: m[1] === 'home' ? d.home.title : d.title, day: m[1] === 'home' ? 0 : d.id } : { title: name === 'my' ? 'Еркін жобам' : 'Жаңа жоба', day: 0 }
 }
 /** Зертхана: толық блок редакторы. camp-N – эфирдегі жоба, home-N – үй тапсырмасы, my – еркін жұмыс */
 export default function Code() {
@@ -50,10 +52,11 @@ function Editor({ name }: { name: string }) {
 
   useEffect(() => {
     window.labFlush = flush
+    window.labFacts = () => lab()?.facts() ?? null
     const hide = () => { if (document.visibilityState === 'hidden') void flush() }
     const warn = (e: BeforeUnloadEvent) => { if (dirty.current) { void flush(); e.preventDefault() } }
     document.addEventListener('visibilitychange', hide); addEventListener('beforeunload', warn)
-    return () => { delete window.labFlush; clearTimeout(timer.current); document.removeEventListener('visibilitychange', hide); removeEventListener('beforeunload', warn) }
+    return () => { delete window.labFlush; delete window.labFacts; clearTimeout(timer.current); document.removeEventListener('visibilitychange', hide); removeEventListener('beforeunload', warn) }
   }, [flush])
 
   const start = async () => {
@@ -67,17 +70,17 @@ function Editor({ name }: { name: string }) {
       setState('ok')
     } catch (e) { console.error(e); setState('bad') }
   }
-  const leave = async () => { if (await flush()) { void sync(); nav(/^(camp|home)-/.test(name) ? '/home' : '/projects') } }
+  const leave = async () => { if (await flush()) { void sync(); nav(name.startsWith('home-') ? name.replace('home-', '/task/') : name.startsWith('camp-') ? '/home' : '/projects') } }
   const file = async () => { try { const l = lab(); if (l) saveBlob(await l.save(), title) } catch { setNote('Файл жасалмады. Қайта көр.') } }
 
-  return <div className="flex h-dvh flex-col bg-ice">
+  return <div className="flex h-dvh flex-col bg-page">
     <header className="flex items-center gap-2 bg-white px-3 py-2"><button className="icon-btn embed-hide" onClick={() => void leave()} aria-label="Шығу"><ArrowLeft /></button>
       <input className="field !min-h-11 min-w-0 flex-1 sm:max-w-xs" value={title} maxLength={30} aria-label="Жоба аты" disabled={state !== 'ok'} onChange={(e) => { setTitle(e.target.value); touch() }} />
       <span role="status" className="min-w-0 flex-1 text-sm font-bold text-mute">{note}</span>
       <button className="btn btn-soft !min-h-11" disabled={state !== 'ok'} onClick={() => void file()} title="Файл етіп жүктеу"><Download size={20} /><span className="hidden md:inline">Файл етіп жүктеу</span></button></header>
     {!embedded && <p className="bg-warn-soft px-4 py-2 text-center font-bold text-warn md:hidden">Зертханада компьютерден жұмыс істеген ыңғайлы.</p>}
     <div className="relative min-h-0 flex-1">
-      <iframe ref={frame} src="/scratch-editor/index.html" title="Блок редакторы" allow="autoplay; fullscreen; microphone; camera" className="h-full w-full" onLoad={() => void start()} />
-      {state !== 'ok' && <div className="absolute inset-0 grid place-items-center bg-ice">{state === 'load' ? <Loading text="Зертхана ашылып жатыр…" /> : <div className="p-6 text-center"><h1 className="text-3xl">Зертхана ашылмады</h1><p className="my-3 text-lg text-mute">Интернетті тексеріп, бетті қайта жүктеп көр. Жобаң өшкен жоқ.</p><button className="btn btn-primary" onClick={() => location.reload()}>Қайта жүктеу</button></div>}</div>}
+      <iframe ref={frame} src={`${import.meta.env.BASE_URL}scratch-editor/index.html`} title="Блок редакторы" allow="autoplay; fullscreen; microphone; camera" className="h-full w-full" onLoad={() => void start()} />
+      {state !== 'ok' && <div className="absolute inset-0 grid place-items-center bg-page">{state === 'load' ? <Loading text="Зертхана ашылып жатыр…" /> : <div className="p-6 text-center"><h1 className="text-3xl">Зертхана ашылмады</h1><p className="my-3 text-lg text-mute">Интернетті тексеріп, бетті қайта жүктеп көр. Жобаң өшкен жоқ.</p><button className="btn btn-primary" onClick={() => location.reload()}>Қайта жүктеу</button></div>}</div>}
     </div></div>
 }

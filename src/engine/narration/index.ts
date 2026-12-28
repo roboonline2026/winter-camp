@@ -5,19 +5,20 @@ import d3 from '@/content/narration/day-3.json'
 import d4 from '@/content/narration/day-4.json'
 import d5 from '@/content/narration/day-5.json'
 import { useApp } from '@/app/store'
+import { lang, spoken as ruText } from '@/i18n'
 import { cuesFor, split } from './split'
 
 export const narration = { ...d1, ...d2, ...d3, ...d4, ...d5 } as Record<string, string>
-export const say = (id: string) => narration[id] ?? ''
+export const say = (id: string) => (lang === 'ru' && ruText[id]) || narration[id] || ''
 
 interface Entry { file: string; duration: number; cues?: number[] }
 type Manifest = Record<string, Entry>
 let manifest: Promise<Manifest> | null = null
 /** Жазба жоқ болса – бос объект. Сабақ сонда да субтитрмен толық жүреді. */
-const loadManifest = () => (manifest ??= fetch('/audio/kk/manifest.json').then((r) => (r.ok ? r.json() as Promise<Manifest> : ({} as Manifest))).catch(() => ({} as Manifest)))
+const loadManifest = () => (manifest ??= lang === 'ru' ? Promise.resolve<Manifest>({}) : fetch(`${import.meta.env.BASE_URL}audio/kk/manifest.json`).then((r) => (r.ok ? r.json() as Promise<Manifest> : ({} as Manifest))).catch(() => ({} as Manifest)))
 
-const kazakhVoice = () => typeof speechSynthesis === 'undefined' ? undefined : speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('kk'))
-export const hasBrowserVoice = () => !!kazakhVoice()
+const ownVoice = () => typeof speechSynthesis === 'undefined' ? undefined : speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang))
+export const hasBrowserVoice = () => !!ownVoice()
 export interface Narration {
   t: number; total: number; seg: number; segP: number; sentences: string[]
   playing: boolean; ended: boolean; mode: 'audio' | 'speech' | 'text'
@@ -25,7 +26,7 @@ export interface Narration {
 }
 
 /**
- * Диктордың бірыңғай сағаты. Кезегі: 1) дайын mp3, 2) браузердің қазақша дауысы, 3) тек субтитр.
+ * Диктордың бірыңғай сағаты. Кезегі: 1) дайын mp3, 2) браузердің сол тілдегі дауысы, 3) тек субтитр.
  * Анимациялар `t`, `seg`, `segP` мәндеріне байланады, сондықтан кідірту мен жылдамдық бәріне бірдей әсер етеді.
  */
 export function useNarration(id: string, auto = true): Narration {
@@ -52,7 +53,7 @@ export function useNarration(id: string, auto = true): Narration {
         a.preload = 'auto'; audio.current = a; setMode('audio')
         setTiming(e.cues?.length === sentences.length ? { cues: e.cues, total: e.duration } : cuesFor(sentences, e.duration))
         a.onerror = () => { if (alive) { audio.current = null; setMode('text'); setTiming(cuesFor(sentences)) } }
-      } else setMode(voiceOn && kazakhVoice() ? 'speech' : 'text')
+      } else setMode(voiceOn && ownVoice() ? 'speech' : 'text')
       setReady(true); setPlaying(auto)
     })
     return () => { alive = false; audio.current?.pause(); audio.current = null; if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel() }
@@ -85,7 +86,7 @@ export function useNarration(id: string, auto = true): Narration {
   // Браузер дауысы: әр сөйлем өз уақытында айтылады
   useEffect(() => {
     if (mode !== 'speech' || !playing || spoken.current === seg) return
-    const v = kazakhVoice(); if (!v) return
+    const v = ownVoice(); if (!v) return
     spoken.current = seg
     const u = new SpeechSynthesisUtterance(sentences[seg]); u.voice = v; u.lang = v.lang; u.rate = speed; u.volume = volume
     speechSynthesis.speak(u)

@@ -36,7 +36,7 @@ export const Axes = ({ step = 60 }: { step?: number }) => <g pointerEvents="none
 export interface StageProps { doc: GameDoc; game?: Game | null; assets: Assets; level?: number; axes?: boolean; sel?: string | null; onDown?: (id: string | null, e: React.PointerEvent) => void; label?: string; children?: React.ReactNode; hud?: boolean }
 export function Stage({ doc, game, assets, level = 1, axes, sel, onDown, label = 'Ойын сахнасы', children, hud = true }: StageProps) {
   const lv = game?.level ?? level, vars = useMemo(() => usedVars(doc), [doc])
-  const rows = [...vars.map((v) => [varNames[v], game?.vars[v] ?? 0] as const), ...(doc.bgs.length > 1 ? [['Деңгей', lv] as const] : [])]
+  const rows = [...vars.map((v) => [doc.labels?.[v] ?? varNames[v], game?.vars[v] ?? 0] as const), ...(doc.bgs.length > 1 ? [['Деңгей', lv] as const] : [])]
   return <svg viewBox={`${-W} ${-H} ${W * 2} ${H * 2}`} role="img" aria-label={label} style={{ display: 'block', width: '100%', height: '100%', userSelect: 'none', touchAction: onDown ? 'none' : undefined }} data-stage onPointerDown={onDown && ((e) => onDown(null, e))}>
     <Bg bg={doc.bgs[lv - 1]} />{axes && <Axes />}
     {doc.sprites.map((s) => {

@@ -74,7 +74,7 @@ export function Workspace({ program, onChange, blocks, locked, active, bad, max,
   }
   const slotLine = ({ parent, index, last }: { parent: string | null; index: number; last?: boolean }) => {
     const on = drag?.slot && drag.slot.parent === parent && drag.slot.index === index
-    return <div data-slot={`${parent ?? ''}:${index}`} className={`relative transition-[height] ${on ? 'h-10' : last ? 'h-3' : 'h-1.5'}`}>{on && <i className="absolute inset-x-0 inset-y-1 rounded-xl border-[3px] border-dashed border-royal bg-royal/10" />}</div>
+    return <div data-slot={`${parent ?? ''}:${index}`} className={`relative transition-[height] ${on ? 'h-10' : last ? 'h-3' : 'h-1.5'}`}>{on && <i className="absolute inset-x-0 inset-y-1 rounded-xl border-2 border-dashed border-royal bg-royal/10" />}</div>
   }
   let order = 0
   const List = (list: Block[], parent: string | null): ReactNode => <>
@@ -104,7 +104,7 @@ export function Workspace({ program, onChange, blocks, locked, active, bad, max,
           className="flex min-h-12 flex-1 touch-none select-none items-center gap-2 rounded-2xl px-3 text-left text-[15px] font-extrabold leading-tight text-white disabled:opacity-50" style={{ background: f.color, boxShadow: `0 4px 0 ${f.dark}` }}><I size={21} strokeWidth={2.8} className="shrink-0" />{f.name}</button>
           <button className="grid h-10 w-8 shrink-0 place-items-center rounded-xl font-black text-royal hover:bg-ice" onClick={() => onHelp(b)} aria-label={`«${f.name}» блогы не істейді?`}>?</button></div> })}</div></div>)}</>}
     </section>
-    <section aria-label="Бағдарлама" className="flex min-h-[260px] min-w-0 flex-col rounded-card bg-white p-3">
+    <section aria-label="Бағдарлама" className="flex min-h-[260px] min-w-0 flex-col card p-3">
       <div className="mb-1 flex items-center justify-between"><h2 className="text-lg">Бағдарламам</h2><span className={`rounded-full px-3 py-1 text-sm font-extrabold tabular-nums ${max && count > max ? 'bg-warn-soft text-warn' : 'bg-ice text-royal'}`} data-testid="count">{max ? `${count} / ${max} блок` : `${count} блок`}</span></div>
       <div ref={area} className="min-h-0 flex-1 overflow-auto p-2" onClick={(e) => e.target === e.currentTarget && setSel(null)}>
         <div className="flex min-h-12 w-fit items-center gap-2 rounded-2xl rounded-tl-[26px] bg-lamp px-4 font-extrabold"><FlagIcon size={20} />Баста</div>

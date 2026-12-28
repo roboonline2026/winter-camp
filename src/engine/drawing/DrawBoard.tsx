@@ -207,7 +207,7 @@ export function DrawBoard({ editor, ui, guide, demo, backdrop, stage, highlight,
     if (!show(id)) return null
     const lit = highlight === id || demo?.target === id
     return <button type="button" data-tour={id} title={name} aria-label={name} aria-pressed={on} disabled={off || locked} onClick={() => { run(); sfx('tap') }}
-      className={`flex min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 py-1.5 text-[12px] font-bold leading-tight transition-colors disabled:cursor-default ${off ? 'opacity-35' : ''} ${on ? 'bg-royal text-white' : 'text-navy hover:bg-ice'} ${lit ? 'tour-on' : ''}`}><I size={22} /><span>{name}</span></button>
+      className={`flex min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold leading-tight tracking-tight transition-colors disabled:cursor-default ${off ? 'opacity-35' : ''} ${on ? 'bg-royal text-white' : 'text-navy hover:bg-ice'} ${lit ? 'tour-on' : ''}`}><I size={22} /><span>{name}</span></button>
   }
   const usesBrush = s.tool === 'brush' || s.tool === 'eraser'
   const size = usesBrush ? s.brush : s.sw
@@ -215,11 +215,11 @@ export function DrawBoard({ editor, ui, guide, demo, backdrop, stage, highlight,
   const k = 1 / Math.max(0.7, s.zoom)
 
   return <div ref={root} className={`relative grid min-h-0 grid-cols-1 items-start gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] ${className}`}>
-    <div className={`order-2 flex-wrap content-start justify-center gap-0.5 rounded-card bg-white p-1.5 lg:order-1 lg:w-[164px] ${!ui?.length ? 'flex lg:grid lg:grid-cols-2' : ui.some((u) => u.startsWith('tool-')) ? 'flex' : 'invisible hidden lg:flex'}`} role="toolbar" aria-label="Сурет құралдары">
+    <div className={`order-2 flex-wrap content-start justify-center gap-0.5 card p-1.5 lg:order-1 lg:w-[184px] ${!ui?.length ? 'flex lg:grid lg:grid-cols-2' : ui.some((u) => u.startsWith('tool-')) ? 'flex' : 'invisible hidden lg:flex'}`} role="toolbar" aria-label="Сурет құралдары">
       {toolList.map((t) => <Fragment key={t.id}>{tool({ id: `tool-${t.id}`, name: t.name, icon: t.icon, on: s.tool === t.id && !locked, run: () => s.set({ tool: t.id }) })}</Fragment>)}
     </div>
     <div className="order-1 flex min-h-0 min-w-0 flex-col items-center gap-2 lg:order-2">
-      <div className="flex max-w-full overflow-x-auto sm:flex-wrap sm:justify-center gap-0.5 rounded-card bg-white p-1" role="toolbar" aria-label="Әрекеттер">
+      <div className="flex max-w-full overflow-x-auto sm:flex-wrap sm:justify-center gap-0.5 card p-1" role="toolbar" aria-label="Әрекеттер">
         {tool({ id: 'undo', name: 'Қайтару', icon: Undo2, off: !s.past.length, run: act.undo })}
         {tool({ id: 'redo', name: 'Алға', icon: Redo2, off: !s.future.length, run: act.redo })}
         {tool({ id: 'duplicate', name: 'Көшірме', icon: CopyPlus, off: !sel.length, run: s.duplicate })}
@@ -231,7 +231,7 @@ export function DrawBoard({ editor, ui, guide, demo, backdrop, stage, highlight,
         {tool({ id: 'ungroup', name: 'Тарату', icon: Ungroup, off: !sel.some((n) => n.type === 'group'), run: s.ungroupSel })}
         {tool({ id: 'delete', name: 'Жою', icon: Trash2, off: !sel.length, run: s.removeSel })}
       </div>
-      <div className="w-full min-w-0 max-w-[min(100%,calc(100dvh-var(--board-chrome,250px)))] min-[0px]:min-w-[min(100%,300px)] overflow-auto rounded-card shadow-[0_0_0_2px_#d5dff5]" style={{ background: backdrop }}>
+      <div className="w-full min-w-0 max-w-[min(100%,calc(100dvh-var(--board-chrome,250px)))] min-[0px]:min-w-[min(100%,300px)] overflow-auto rounded-card" style={{ background: backdrop }}>
         <svg ref={svg} viewBox={`0 0 ${CANVAS} ${CANVAS}`} tabIndex={0} data-canvas data-testid="canvas" role="application" aria-label="Сурет алаңы"
           className={`block ${backdrop ? '' : s.checker ? 'checker' : 'bg-white'} ${locked ? '' : s.tool === 'select' ? 'cursor-default' : 'cursor-crosshair'} select-none outline-none`}
           style={{ width: `${s.zoom * 100}%`, touchAction: s.zoom > 1 && s.tool === 'select' && !sel.length ? 'pan-x pan-y' : 'none' }}
@@ -256,7 +256,7 @@ export function DrawBoard({ editor, ui, guide, demo, backdrop, stage, highlight,
       {s.message && !locked && <p role="status" className="max-w-md rounded-2xl bg-warn-soft px-4 py-2 text-center font-bold text-warn">{s.message}</p>}
       {s.tool === 'polygon' && !locked && <p className="text-sm font-bold text-mute">{pts.length < 3 ? 'Бұрыштарды бір-бірлеп бас.' : 'Жабу үшін сары нүктені бас.'}</p>}
     </div>
-    <div className={`order-3 flex-col gap-3 rounded-card bg-white p-3 lg:w-[196px] ${show('colors') || show('size') ? 'flex' : 'invisible hidden lg:flex'}`}>
+    <div className={`order-3 flex-col gap-3 card p-3 lg:w-[196px] ${show('colors') || show('size') ? 'flex' : 'invisible hidden lg:flex'}`}>
       {show('colors') && <ColorPanel editor={editor} target={demo?.target ?? null} locked={locked} simple={!!ui?.length} />}
       {show('size') && <label data-tour="size" className={`block rounded-xl p-1 ${highlight === 'size' || demo?.target === 'size' ? 'tour-on' : ''}`}><span className="flex justify-between text-sm font-bold">Жуандық <b className="tabular-nums">{size}</b></span>
         <input type="range" min={2} max={usesBrush ? 80 : 30} value={size} disabled={locked} onChange={(e) => s.set(usesBrush ? { brush: +e.target.value } : { sw: +e.target.value })} className="h-8 w-full accent-royal" /></label>}

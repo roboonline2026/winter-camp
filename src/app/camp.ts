@@ -4,7 +4,7 @@ import { cloud, type RemoteFile, type Snapshot } from './cloud'
 import { db } from './db'
 
 /** Мұғалім басқаратын бөлік: серверден келеді, интернет үзілсе соңғы күйі қалады */
-interface Access { open: number[]; ended: number[]; liveUrl: string }
+interface Access { open: number[]; ended: number[] }
 /** Оқушының белгілері */
 interface Marks { steps: Record<number, number[]>; must: Record<number, number[]>; sent: Record<number, string> }
 interface Camp extends Access, Marks {
@@ -19,13 +19,17 @@ interface Camp extends Access, Marks {
   /** Сервер қабылдамаған нұсқа: файл тым үлкен немесе жоба тым көп */
   refused: Record<string, number>
   dropped: string[]
+  /** Сабақ сценарийінің қай бетінде тұр және қайсысы орындалды: осы браузерде ғана сақталады */
+  scene: Record<number, { at: number; ok: string[] }>
+  place: (day: number, p: Partial<{ at: number; ok: string[] }>) => void
   toggle: (kind: 'steps' | 'must', day: number, i: number) => void
   send: (day: number, on: boolean) => void
 }
 const flip = (l: number[], x: number, on = !l.includes(x)) => (on ? [...new Set([...l, x])] : l.filter((v) => v !== x)).sort((a, b) => a - b)
-const blank = () => ({ student: null, owner: null, open: [], ended: [], liveUrl: '', steps: {}, must: {}, sent: {}, dirty: [], remote: [], pushed: {}, refused: {}, dropped: [] })
+const blank = () => ({ student: null, owner: null, open: [], ended: [], steps: {}, must: {}, sent: {}, scene: {}, dirty: [], remote: [], pushed: {}, refused: {}, dropped: [] })
 export const useCamp = create<Camp>()(persist((set) => ({
   ...blank(),
+  place: (day, p) => set((s) => ({ scene: { ...s.scene, [day]: { ...(s.scene[day] ?? { at: 0, ok: [] }), ...p } } })),
   toggle: (kind, day, i) => { set((s) => ({ dirty: flip(s.dirty, day, true), [kind]: { ...s[kind], [day]: flip(s[kind][day] ?? [], i) } }) as Partial<Camp>); later() },
   send: (day, on) => { set((s) => { const sent = { ...s.sent }; if (on) sent[day] = new Date().toISOString(); else delete sent[day]; return { sent, dirty: flip(s.dirty, day, true) } }); later() },
 }), { name: 'genius-lab-camp-days-v1', version: 2, migrate: (old) => ({ ...(old as Camp), open: [], ended: [] }), storage: createJSONStorage(() => localStorage) }))
@@ -35,6 +39,8 @@ export const today = (open: number[]) => (open.length ? Math.max(...open) : 0)
 /** Эфир бөлмесінің ішіндегі зертхана терезесі ме */
 export const embedded = typeof window !== 'undefined' && window.self !== window.top
 /** Зертхана жобаларының id-і ескі шеберхана жобаларымен шатаспауы үшін */
+/** Мұғалімнің сабақтағы жобасы: осы браузерде ғана тұрады, балаға жіберілмейді */
+export const TEACHER = 's-teacher-'
 export const codeId = (name: string) => `s-${name}`
 
 /** Сервердегі күйді жергілікті күймен біріктіреді: әлі жіберілмеген күннің белгілері сақталады */
@@ -42,7 +48,7 @@ export function merge(s: Pick<Camp, 'dirty' | 'steps' | 'must' | 'sent'>, r: Sna
   const keep = <T,>(m: Record<number, T>) => Object.fromEntries(s.dirty.filter((d) => m[d] !== undefined).map((d) => [d, m[d]])) as Record<number, T>
   const fresh = r.marks.filter((m) => !s.dirty.includes(m.day))
   return {
-    open: r.days.filter((d) => d.is_open).map((d) => d.id), ended: r.days.filter((d) => d.is_open && d.home_open).map((d) => d.id), liveUrl: r.live_url, remote: r.projects,
+    open: r.days.filter((d) => d.is_open).map((d) => d.id), ended: r.days.filter((d) => d.is_open && d.home_open).map((d) => d.id), remote: r.projects,
     steps: { ...Object.fromEntries(fresh.map((m) => [m.day, m.steps])), ...keep(s.steps) }, must: { ...Object.fromEntries(fresh.map((m) => [m.day, m.must])), ...keep(s.must) },
     sent: { ...Object.fromEntries(fresh.filter((m) => m.sent_at).map((m) => [m.day, m.sent_at as string])), ...keep(s.sent) },
   }
@@ -52,7 +58,7 @@ async function pushFiles(code: string) {
   for (const p of await db.list()) {
     const s = useCamp.getState()
     if (s.student?.code !== code) return
-    if (p.data.kind !== 'scratch' || s.pushed[p.id] === p.updatedAt || s.refused[p.id] === p.updatedAt) continue
+    if (p.data.kind !== 'scratch' || p.id.startsWith(TEACHER) || s.pushed[p.id] === p.updatedAt || s.refused[p.id] === p.updatedAt) continue
     const r = await cloud.put(code, { id: p.id, name: p.name, saved: p.updatedAt, data: p.data.file })
     if (r === 204 || r === 409) useCamp.setState((x) => ({ pushed: { ...x.pushed, [p.id]: p.updatedAt } }))
     else if (r === 413 || r === 507) useCamp.setState((x) => ({ refused: { ...x.refused, [p.id]: p.updatedAt } }))
@@ -89,7 +95,7 @@ export async function pull(only?: string) {
     const p = await db.get(f.id)
     if (p && p.updatedAt >= f.saved_at) continue
     const file = await cloud.get(student.code, f.id)
-    await db.put({ id: f.id, name: f.name, createdAt: p?.createdAt ?? f.saved_at, updatedAt: f.saved_at, thumb: p?.thumb ?? '/brand/mark.png', data: { kind: 'scratch', file } })
+    await db.put({ id: f.id, name: f.name, createdAt: p?.createdAt ?? f.saved_at, updatedAt: f.saved_at, thumb: p?.thumb ?? `${import.meta.env.BASE_URL}brand/mark.png`, data: { kind: 'scratch', file } })
     useCamp.setState((s) => ({ pushed: { ...s.pushed, [f.id]: f.saved_at } }))
   }
 }

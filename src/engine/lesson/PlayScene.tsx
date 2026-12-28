@@ -20,7 +20,7 @@ export function PlayScene({ seg, t, demo }: { seg: number; segP: number; t: numb
   for (let n = 0; g.t < t - t0 && n < 400 && g.status === 'play'; n++) g.step({ keys: held })
   const act = Object.values(g.active)
   return <div className="flex h-full w-full flex-col gap-2 overflow-hidden bg-ice p-2 sm:grid sm:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] sm:items-center sm:gap-4 sm:p-4">
-    <div className="relative mx-auto aspect-[4/3] min-h-0 max-w-full flex-1 overflow-hidden rounded-[20px] sm:w-full sm:flex-none"><Stage doc={doc} game={g} assets={assets} axes={cfg.axes} label="Ойын көрінісі" />
+    <div className="relative mx-auto aspect-[4/3] min-h-0 max-w-full flex-1 overflow-hidden rounded-card sm:w-full sm:flex-none"><Stage doc={doc} game={g} assets={assets} axes={cfg.axes} label="Ойын көрінісі" />
       {g.status !== 'play' && <div className="absolute inset-0 grid place-items-center bg-navy/75 text-3xl font-extrabold text-white">{g.status === 'win' ? doc.winText : doc.loseText}</div>}
       {held.size > 0 && <div className="absolute bottom-2 right-2 flex gap-1.5">{[...held].map((k) => <kbd key={k} className={`rounded-xl border-b-4 border-[#b9c7e8] bg-white px-3 py-1.5 font-sans text-sm font-extrabold sm:text-base ${calm ? '' : 'animate-pulse'}`}>{keyNames[k]}</kbd>)}</div>}</div>
     <div className="max-h-[42%] min-w-0 overflow-hidden sm:max-h-full">{cfg.tag && <p className="mb-2 w-fit rounded-2xl bg-lamp px-3 py-1.5 text-sm font-extrabold sm:mb-4 sm:text-lg">{cfg.tag}</p>}

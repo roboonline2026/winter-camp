@@ -150,7 +150,7 @@ export const Boot = ({ x, y, sock, boot }: { x: number; y: number; sock: 0 | 1 |
 function Order({ seg, segP }: SceneProps) {
   const bad = seg >= 2 && seg < 4
   return <S label="Шұлық пен етік киюдің реті"><rect width="800" height="450" rx="24" fill="#DCE8FF" />
-    <g transform="translate(150 60)">{(bad ? ['Етік ки', 'Шұлық ки'] : ['Шұлық ки', 'Етік ки']).map((c, i) => <g key={c} transform={`translate(0 ${i * 74})`}><rect width="250" height="60" rx="16" fill={c[0] === 'Ш' ? '#E8483F' : '#6B4128'} /><text x="125" y="39" textAnchor="middle" fontSize="25" fontWeight="850" fill="#fff">{i + 1}. {c}</text></g>)}</g>
+    <g transform="translate(150 60)">{(bad ? ['Етік ки', 'Шұлық ки'] : ['Шұлық ки', 'Етік ки']).map((c, i) => <g key={c} transform={`translate(0 ${i * 74})`}><rect width="250" height="60" rx="16" fill={(i === 0) !== bad ? '#E8483F' : '#6B4128'} /><text x="125" y="39" textAnchor="middle" fontSize="25" fontWeight="850" fill="#fff">{i + 1}. {c}</text></g>)}</g>
     <Boot x={560} y={330} sock={seg === 0 ? 0 : bad ? (segP > 0.4 || seg === 3 ? 2 : 0) : 1} boot={seg === 0 ? false : bad || segP > 0.4 || seg === 4} />
     <rect x="440" y="336" width="250" height="12" rx="6" fill="#9DB4DE" />{seg === 0 && <Tag x={560} y={230} text="Мақсат: дайын болу" />}
     {seg === 3 && <Tag x={560} y={394} text="Ой! Шұлық сыртында" c="#C93A30" />}{seg === 1 && segP > 0.5 && <Tag x={560} y={394} text="Дұрыс!" c="#14845C" />}{seg === 4 && <Tag x={400} y={410} text="Рет өзгерсе, нәтиже өзгереді" c="#FFC93C" />}</S>

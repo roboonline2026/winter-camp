@@ -5,7 +5,7 @@
   const booted = new Promise((ok) => { ready = ok })
   let onChange = () => {}, quiet = true
   GUI.setAppElement(app)
-  const state = new GUI.EditorState({ locale: 'kk' })
+  const state = new GUI.EditorState({ locale: localStorage.getItem('genius-lab-lang') === 'ru' ? 'ru' : 'kk' })
   if (innerWidth < 1200) state.dispatch(GUI.setStageSize('small'))
   GUI.createStandaloneRoot(state, app).render({
     basePath: '/scratch-editor/vendor/', menuBarHidden: true, canSave: false, canEditTitle: false, backpackVisible: false, projectId: '0',
@@ -21,7 +21,7 @@
   const build = async (st) => {
     const base = { variables: {}, lists: {}, broadcasts: {}, blocks: {}, comments: {}, currentCostume: 0, sounds: [], volume: 100 }
     const targets = [{ ...base, isStage: true, name: 'Stage', layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: 'on', textToSpeechLanguage: null, costumes: await Promise.all(st.backdrops.map(costume)) }]
-    for (const [i, p] of st.sprites.entries()) targets.push({ ...base, isStage: false, name: p.name, layerOrder: i + 1, visible: true, x: p.x, y: p.y, size: p.size, direction: 90, draggable: false, rotationStyle: 'left-right', costumes: await Promise.all(p.costumes.map(costume)) })
+    for (const [i, p] of st.sprites.entries()) targets.push({ ...base, isStage: false, name: p.name, layerOrder: i + 1, visible: true, x: p.x, y: p.y, size: p.size, direction: 90, draggable: false, rotationStyle: 'left-right', blocks: p.blocks ?? {}, costumes: await Promise.all(p.costumes.map(costume)) })
     return JSON.stringify({ targets, monitors: [], extensions: [], meta: { semver: '3.0.0', vm: '0.0.0', agent: '' } })
   }
   window.lab = {
@@ -39,6 +39,25 @@
     },
     save: () => vm.saveProjectSb3(),
     picture: () => new Promise((ok) => { vm.renderer.requestSnapshot(ok); vm.renderer.draw() }),
+    /** Сабақ қадамы орындалды ма: бағдарламалардың құрылымы (src/content/script.ts) */
+    facts() {
+      if (quiet || !vm) return null
+      const first = (x) => String(Object.values(x.fields)[0]?.value ?? '')
+      const node = (b, x) => {
+        const n = { op: x.opcode, a: Object.fromEntries(Object.entries(x.fields).map(([k, f]) => [k, String(f.value)])), c: {}, in: [] }
+        for (const [k, i] of Object.entries(x.inputs)) {
+          const y = i.block && b.getBlock(i.block)
+          if (!y) continue
+          if (k.startsWith('SUBSTACK')) n.in.push(...list(b, i.block))
+          else if (y.shadow) n.a[k] = first(y)
+          else n.c[k] = node(b, y)
+        }
+        return n
+      }
+      const list = (b, id) => { const out = []; for (let x = b.getBlock(id); x; x = b.getBlock(x.next)) out.push(node(b, x)); return out }
+      const real = vm.runtime.targets.filter((t) => t.isOriginal), stage = real.find((t) => t.isStage)
+      return { backdrop: stage?.currentCostume ?? 0, sprites: real.filter((t) => !t.isStage).map((t) => ({ x: t.x, costumes: t.getCostumes().length, stacks: t.blocks.getScripts().map((id) => list(t.blocks, id)) })) }
+    },
     get vm() { return vm },
   }
 })()

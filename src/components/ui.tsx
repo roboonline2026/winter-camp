@@ -58,7 +58,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return <AnimatePresence>{open && (
     <motion.div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-navy/60 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div ref={box} tabIndex={-1} role="dialog" aria-modal aria-label={title} initial={{ y: 24, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 16, opacity: 0 }}
-        className={`relative w-full rounded-[26px] bg-white p-6 shadow-2xl outline-none ${wide ? 'max-w-3xl' : 'max-w-md'}`}>
+        className={`relative w-full rounded-card bg-white p-6 shadow-2xl outline-none ${wide ? 'max-w-3xl' : 'max-w-md'}`}>
         <div className="mb-3 flex items-start justify-between gap-3"><h2 className="pt-1.5 text-2xl">{title}</h2><button className="icon-btn -mr-2" onClick={onClose} aria-label="Жабу"><X /></button></div>
         {children}
       </motion.div>
@@ -72,7 +72,7 @@ export const Loading = ({ text = 'Жүктеліп жатыр…' }: { text?: st
   <div className="grid h-full min-h-[50vh] place-items-center" role="status"><div className="text-center"><svg viewBox="0 0 600 600" className="mx-auto w-20 animate-spin [animation-duration:5s]" aria-hidden><circle cx="300" cy="300" r="300" fill="#3a63dd" /><Shapes nodes={picture('flake')} /></svg><p className="mt-3 font-bold text-mute">{text}</p></div></div>
 )
 export function Empty({ pic, title, text, children }: { pic: string; title: string; text: string; children?: ReactNode }) {
-  return <div className="flex flex-col items-center gap-3 rounded-[26px] bg-ice px-6 py-12 text-center"><Pic id={pic} className="w-32" /><h2 className="text-2xl">{title}</h2><p className="max-w-md text-mute">{text}</p>{children}</div>
+  return <div className="flex flex-col items-center gap-3 card px-6 py-12 text-center"><Pic id={pic} className="w-32" /><h2 className="text-2xl">{title}</h2><p className="max-w-md text-mute">{text}</p>{children}</div>
 }
 /** Салтанат: аспаннан түсетін қар мен кристалдар */
 export function Celebrate() {
