@@ -50,7 +50,7 @@ function Enter() {
     setAuto(true)
     const safe = !useCamp.getState().student || ((await sync()) && (await sync()))
     if (!safe) { setAuto(false); return setErr('Бұл компьютердегі жұмыс әлі серверге жетпеді. Интернетті тексеріп, қайта көр.') }
-    await db.clear(); useHero.getState().clear(); reset(); useCamp.setState({ steps: {}, must: {}, sent: {}, scene: {}, dirty: [], pushed: {}, refused: {}, dropped: [] }); enter(r, code)
+    await db.clear(); useHero.getState().clear(); reset(); useCamp.setState({ steps: {}, must: {}, sent: {}, rev: {}, round: {}, redo: {}, scene: {}, dirty: [], pushed: {}, refused: {}, dropped: [] }); enter(r, code)
   }
   if (auto) return <Loading text="Бетің ашылып жатыр…" />
   return <main className="grid min-h-dvh place-items-center bg-page px-4 py-8"><form className="w-full max-w-lg card p-7 text-center sm:p-9" onSubmit={submit}><LangSwitch className="mb-4" /><Spark className="mx-auto w-20" /><h1 className="mt-2 text-3xl sm:text-4xl">Сәлем! Кодыңды жаз</h1><p className="mt-2 text-lg text-mute">Мұғалімің жіберген сілтемені ашсаң, код керек емес. Сілтемең болмаса, 10 цифрды жаз.</p>

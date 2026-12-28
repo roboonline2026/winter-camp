@@ -87,4 +87,6 @@ export const camp: CampDay[] = [
       practice: [{ title: 'Arduino сабағы', to: '/learn/uno' }] } },
 ]
 export const campDay = (n: number) => camp.find((d) => d.id === n)
-export const labUrl = (d: CampDay, kind: 'camp' | 'home') => (d.lab === 'circuit' ? '/circuit' : `/code/${kind}-${d.id}`)
+/** Күннің жобасы. Мұғалім күнді басынан бастатса (round), жоба да жаңа болады, ескісі сақталып қалады */
+export const labName = (day: number, kind: 'camp' | 'home', round = 0) => `${kind}-${day}${round ? `-r${round}` : ''}`
+export const labUrl = (d: CampDay, kind: 'camp' | 'home', round = 0) => (d.lab === 'circuit' ? '/circuit' : `/code/${labName(d.id, kind, round)}`)

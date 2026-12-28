@@ -22,6 +22,14 @@ test('Сервердегі күй әлі жіберілмеген белгіні
   const m = merge({ dirty: [1], steps: { 1: [0, 1], 2: [4] }, must: {}, sent: {} }, r)
   expect(m.steps).toEqual({ 1: [0, 1], 2: [1] }); expect(m.open).toEqual([1]); expect(m.ended).toEqual([1]); expect(Object.keys(m.sent)).toEqual(['2'])
 })
+test('Мұғалім қайта бастатқан күн: ескі белгілер қайтып келмейді, сабақ басынан ашылады', () => {
+  const day = (id: number) => ({ id, is_open: true, home_open: true }), mark = (day: number, rev: number, round: number, steps: number[], redo: number[] = []) => ({ day, steps, must: [], sent_at: null, rev, round, redo })
+  const was = { dirty: [1, 2], steps: { 1: [0, 1], 2: [0] }, must: { 1: [0] }, sent: { 1: 'x' }, rev: {}, round: {}, scene: { 1: { at: 7, ok: ['a'] }, 2: { at: 3, ok: ['b'] }, 3: { at: 2, ok: [] } } }
+  const m = merge(was, { id: 'a', name: 'А', projects: [], days: [day(1), day(2), day(3)], marks: [mark(1, 1, 1, []), mark(2, 0, 0, []), mark(3, 1, 0, [0], [2])] })
+  expect(m.steps).toEqual({ 1: [], 2: [0], 3: [0] }); expect(m.must[1]).toEqual([]); expect(m.sent[1]).toBeUndefined(); expect(m.dirty).toEqual([2])
+  expect(Object.keys(m.scene)).toEqual(['2', '3']); expect(m.redo[3]).toEqual([2]); expect(m.rev[1]).toBe(1)
+  expect(labUrl(camp[0], 'camp', 1)).toBe('/code/camp-1-r1')
+})
 test('Код кез келген жазылудан оқылады', () => { expect(cleanCode('#181 211-0090 ')).toBe('1812110090'); expect(cleanCode('http://localhost:5180/age#0448647224')).toBe('0448647224'); expect(showCode('1812110090')).toBe('181 211 0090') })
 
 /* ── Сабақ сценарийі ── */

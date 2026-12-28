@@ -6,7 +6,7 @@ export interface RemoteFile { id: string; name: string; saved_at: number }
 export interface Snapshot {
   id: string; name: string
   days: { id: number; is_open: boolean; home_open: boolean }[]
-  marks: { day: number; steps: number[]; must: number[]; sent_at: string | null }[]
+  marks: { day: number; steps: number[]; must: number[]; sent_at: string | null; rev?: number; round?: number; redo?: number[] }[]
   projects: RemoteFile[]
 }
 const ask = (path: string, o: RequestInit = {}) => fetch(`${CLOUD_URL}${path}`, { ...o, headers: { apikey: CLOUD_KEY, ...o.headers }, signal: AbortSignal.timeout(30000) })
@@ -29,7 +29,7 @@ export const showCode = (c: string) => c.replace(/^(\d{3})(\d{3})(\d+)$/, '$1 $2
 export const cloud = {
   /** Код қате болса – null */
   enter: (code: string) => rpc<Snapshot | null>('camp_enter', { p_code: code }),
-  mark: (code: string, day: number, steps: number[], must: number[], sent: boolean) => rpc<boolean>('camp_mark', { p_code: code, p_day: day, p_steps: steps, p_must: must, p_sent: sent }),
+  mark: (code: string, day: number, steps: number[], must: number[], sent: boolean, rev: number) => rpc<boolean>('camp_mark', { p_code: code, p_day: day, p_steps: steps, p_must: must, p_sent: sent, p_rev: rev }),
   /** Жауап нөмірі: 204 – сақталды, 409 – серверде жаңарағы бар, 413 – тым үлкен, 507 – жоба саны шектен асты */
   put: async (code: string, f: { id: string; name: string; saved: number; data: Blob }) => (await file(code, f.id, { method: 'POST', body: f.data }, `&saved=${f.saved}&name=${encodeURIComponent(f.name)}`)).status,
   get: async (code: string, id: string) => { const r = await file(code, id); if (!r.ok) throw new Error(`file: ${r.status}`); return r.blob() },

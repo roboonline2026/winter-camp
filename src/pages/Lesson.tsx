@@ -22,13 +22,17 @@ export interface LessonProps {
   ask?: Ask; corner?: ReactNode
   at: number; ok: string[]; onAt: (i: number) => void; onOk: (id: string) => void
   onBack: () => void
+  /** Күн нешінші рет басталды: жаңа айналымда зертхана таза ашылады */
+  round?: number
+  /** Мұғалім қайта жасауды сұраған қадамдар */
+  redo?: string[]
   /** Соңғы бетте көрінетін бөлік: үй тапсырмасына өту */
   finish?: ReactNode
 }
 const kinds: Record<Scene['kind'], string> = { result: 'Нәтиже', theory: 'Теория', pick: 'Тапсырма', sort: 'Тапсырма', order: 'Тапсырма', make: 'Зертхана', end: 'Қорытынды' }
 
 /** Сабақ сценарийі: оқушы мен мұғалім бір бетті көреді. Сол жақ бұрышта эфир, оң жақта теория, тапсырма немесе зертхана */
-export function Lesson({ day, lab, ask, corner, at, ok, onAt, onOk, onBack, finish }: LessonProps) {
+export function Lesson({ day, lab, ask, corner, at, ok, onAt, onOk, onBack, round, redo, finish }: LessonProps) {
   const list = scriptOf(day), i = Math.min(at, list.length - 1), s = list[i], solved = ok.includes(s.id), make = s.kind === 'make', main = useRef<HTMLElement>(null)
   const frame = useRef<HTMLIFrameElement>(null), [live, setLive] = useState(false), [wide, setWide] = useState(false), [labOn, setLabOn] = useState(make)
   // Зертхана бірінші керек болардан бір қадам бұрын жүктеледі де, сабақ біткенше жабылмайды: жоба сақталып тұрады
@@ -48,12 +52,12 @@ export function Lesson({ day, lab, ask, corner, at, ok, onAt, onOk, onBack, fini
       <nav className="hidden min-w-0 flex-1 gap-1 md:flex" aria-label="Сабақ қадамдары">{list.map((x, n) => <button key={x.id} onClick={() => go(n)} title={`${kinds[x.kind]}: ${x.title}`} aria-label={`${n + 1}. ${x.title}`} aria-current={n === i ? 'step' : undefined} className="flex h-10 min-w-0 flex-1 items-center"><i className={`h-1.5 w-full rounded-full ${n === i ? 'bg-royal' : ok.includes(x.id) ? 'bg-good' : 'bg-[#dfe7f5]'}`} /></button>)}</nav><b className="ml-auto shrink-0 whitespace-nowrap tabular-nums">{i + 1} / {list.length}</b><ThemeSwitch /></header>
     <div className={`grid flex-1 gap-3 p-3 lg:min-h-0 ${make ? 'lg:gap-2 lg:p-2' : ''} ${wide ? (make ? 'lg:grid-cols-[minmax(0,1fr)_clamp(600px,54vw,1000px)]' : 'lg:grid-cols-[minmax(0,1fr)_clamp(420px,34vw,640px)]') : live ? 'lg:grid-cols-[clamp(340px,32vw,560px)_minmax(0,1fr)]' : make ? 'lg:grid-cols-[clamp(310px,27vw,420px)_minmax(0,1fr)]' : 'lg:grid-cols-[310px_minmax(0,1fr)]'}`}>
       <aside className={`${live ? 'max-lg:contents' : ''} flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto`}><div className={`shrink-0 ${live ? 'max-lg:sticky max-lg:top-2 max-lg:z-30' : ''} ${wide && !make ? 'lg:h-full' : ''}`}>{ask ? <Air ask={ask} onLive={setLive} wide={wide} onWide={setWide} tall={!make} /> : corner}</div>
-        {make ? <Todo key={s.id} s={s} /> : <ol className={`hidden card p-2.5 ${wide ? '' : 'lg:block'}`}>{list.map((x, n) => <li key={x.id}><button onClick={() => go(n)} aria-current={n === i ? 'step' : undefined} className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left ${n === i ? 'bg-ice font-semibold text-royal' : 'hover:bg-page'}`}><span className="grid w-6 shrink-0 place-items-center text-good">{ok.includes(x.id) ? <Check size={18} strokeWidth={4} /> : <span className="text-sm font-bold text-mute">{n + 1}</span>}</span><span className="leading-tight">{x.title}</span></button></li>)}</ol>}</aside>
+        {make ? <Todo key={s.id} s={s} again={!!redo?.includes(s.id)} /> : <ol className={`hidden card p-2.5 ${wide ? '' : 'lg:block'}`}>{list.map((x, n) => <li key={x.id}><button onClick={() => go(n)} aria-current={n === i ? 'step' : undefined} className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left ${n === i ? 'bg-ice font-semibold text-royal' : 'hover:bg-page'}`}><span className="grid w-6 shrink-0 place-items-center text-good">{ok.includes(x.id) ? <Check size={18} strokeWidth={4} /> : <span className="text-sm font-bold text-mute">{n + 1}</span>}</span><span className="leading-tight">{x.title}</span></button></li>)}</ol>}</aside>
       <section className="flex min-w-0 flex-col overflow-hidden card lg:min-h-0">
         <div ref={box} className={`relative flex-1 overflow-hidden lg:min-h-0 ${make ? 'min-h-[85dvh]' : ''}`}>
-          {labOn && <iframe ref={frame} src={fresh(lab.slice(1))} title="Зертхана" style={fit} allow="autoplay; fullscreen; microphone; camera" className={`absolute inset-0 h-full w-full ${make ? '' : 'pointer-events-none invisible'}`} />}
+          {labOn && <iframe key={`${lab}-${round ?? 0}`} ref={frame} src={fresh(lab.slice(1))} title="Зертхана" style={fit} allow="autoplay; fullscreen; microphone; camera" className={`absolute inset-0 h-full w-full ${make ? '' : 'pointer-events-none invisible'}`} />}
           {!make && <main ref={main} className="@container relative h-full overflow-y-auto p-5 sm:p-8" data-scene={s.id}><p className="text-mute">{kinds[s.kind]}</p><h2 className="mb-6 text-3xl sm:text-4xl">{s.title}</h2><Body key={s.id} s={s} day={day} solved={solved} onDone={() => done(s.id)} finish={finish} /></main>}</div>
-        <footer className={`flex flex-wrap items-center gap-3 border-t border-line ${make ? 'px-2 py-1.5 [&_.btn]:!min-h-10 [&_.btn]:!py-1' : 'p-3'}`}><button className="btn btn-soft" disabled={!i} onClick={() => go(i - 1)}><ArrowLeft size={20} />Артқа</button>{make && <Checks key={s.id} s={s} frame={frame} solved={solved} onDone={() => done(s.id)} />}
+        <footer className={`flex flex-wrap items-center gap-3 border-t border-line ${make ? 'px-2 py-1.5 [&_.btn]:!min-h-10 [&_.btn]:!py-1' : 'p-3'}`}><button className="btn btn-soft" disabled={!i} onClick={() => go(i - 1)}><ArrowLeft size={20} />Артқа</button>{make && <Checks key={`${s.id}-${redo?.includes(s.id)}`} again={!!redo?.includes(s.id)} s={s} frame={frame} solved={solved} onDone={() => done(s.id)} />}
           <button className={`btn ml-auto ${solved ? 'btn-good' : 'btn-primary'}`} disabled={i === list.length - 1} onClick={() => { if (s.kind === 'result' || s.kind === 'theory') done(s.id); go(i + 1) }} data-testid="next">Келесі<ArrowRight size={20} /></button></footer></section>
     </div></div>
 }
@@ -96,15 +100,15 @@ function Order({ s, solved, onDone }: Of<'order'>) {
 }
 
 /** Зертханадағы қадамның нұсқауы */
-const Todo = ({ s }: { s: Extract<Scene, { kind: 'make' }> }) => <div className="card p-4" data-scene={s.id}><p className="text-mute">Зертханада жаса</p><h2 className="mb-3 text-2xl">{s.title}</h2><ol className="grid list-decimal gap-2 pl-5 leading-normal">{s.todo.map((x) => <li key={x}>{x}</li>)}</ol>
+const Todo = ({ s, again }: { s: Extract<Scene, { kind: 'make' }>; again: boolean }) => <div className="card p-4" data-scene={s.id}><p className="text-mute">Зертханада жаса</p><h2 className="mb-3 text-2xl">{s.title}</h2>{again && <p role="status" className="mb-3 rounded-xl bg-warn-soft px-3 py-2 font-bold text-warn" data-testid="again">Мұғалім бұл қадамды қайта жасауды сұрады. Алдымен ескі жұмысыңды ал, сосын қайтадан жаса.</p>}<ol className="grid list-decimal gap-2 pl-5 leading-normal">{s.todo.map((x) => <li key={x}>{x}</li>)}</ol>
   {s.blocks && <div className="mt-4 overflow-x-auto text-[15px]"><Blocks list={s.blocks} /></div>}</div>
 /** Жобаның ішін өзі тексереді: талап орындалса, белгісі бірден жасыл болады */
-function Checks({ s, frame, solved, onDone }: Of<'make'> & { frame: React.RefObject<HTMLIFrameElement | null> }) {
+function Checks({ s, frame, solved, again, onDone }: Of<'make'> & { again: boolean; frame: React.RefObject<HTMLIFrameElement | null> }) {
   const [good, setGood] = useState<boolean[]>([]), cb = useRef(onDone); cb.current = onDone
   useEffect(() => {
-    let told = false
-    const look = () => { let f: Facts | null = null; try { f = frame.current?.contentWindow?.labFacts?.() ?? null } catch { /* зертхана әлі ашылған жоқ */ } if (!f) return; if (s.lab && !told) { told = true; frame.current?.contentWindow?.labGo?.(s.lab); if (f.circuit?.lab !== s.lab) return } const r = s.checks.map((c) => c.ok(f)); setGood(r); if (r.every(Boolean)) cb.current() }
+    let told = false, wait = again // қайта жасалатын қадам: алдымен ескі жұмыс алынуы керек
+    const look = () => { let f: Facts | null = null; try { f = frame.current?.contentWindow?.labFacts?.() ?? null } catch { /* зертхана әлі ашылған жоқ */ } if (!f) return; if (s.lab && !told) { told = true; frame.current?.contentWindow?.labGo?.(s.lab); if (f.circuit?.lab !== s.lab) return } const r = s.checks.map((c) => c.ok(f)); const all = r.every(Boolean); if (!all) wait = false; setGood(wait ? r.map(() => false) : r); if (all && !wait) cb.current() }
     look(); const t = setInterval(look, 1000); return () => clearInterval(t)
-  }, [s, frame])
+  }, [s, frame, again])
   return <ul className="flex min-w-0 flex-1 flex-wrap justify-center gap-x-5 gap-y-1 max-sm:order-first max-sm:basis-full" aria-label="Тексеру">{s.checks.map((c, i) => { const on = good[i] ?? solved; return <li key={c.text} data-check={on ? 1 : 0} className={`flex items-center gap-2 font-bold leading-tight ${on ? 'text-good' : ''}`}><Box on={on} />{c.text}</li> })}</ul>
 }

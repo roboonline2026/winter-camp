@@ -1,11 +1,11 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
-import { ArrowLeft, Check, ChevronDown, Copy, House, Link as LinkIcon, Lock, LockOpen, LogOut, Pencil, Play, Plus, Presentation, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Copy, House, Link as LinkIcon, Lock, LockOpen, LogOut, Pencil, Play, Plus, Presentation, RotateCcw, Trash2 } from 'lucide-react'
 import { today } from '@/app/camp'
 import { showCode } from '@/app/cloud'
 import { sb } from '@/app/teacher'
-import { camp, type CampDay, campDay } from '@/content/camp'
+import { camp, type CampDay, campDay, labName } from '@/content/camp'
 import { AirLink } from '@/components/AirLink'
 import { LangSwitch } from '@/i18n/LangSwitch'
 import { fresh } from '@/app/build'
@@ -16,7 +16,7 @@ import { Lesson } from './Lesson'
 
 interface DayRow { day: number; is_open: boolean; home_open: boolean }
 interface Group { id: string; name: string; group_days: DayRow[] }
-interface Pupil { id: string; name: string; group_id: string; code: string; last_seen: string | null; marks: { day: number; steps: number[]; must: number[]; sent_at: string | null }[]; projects: { id: string; name: string; saved_at: number }[] }
+interface Pupil { id: string; name: string; group_id: string; code: string; last_seen: string | null; marks: { day: number; steps: number[]; must: number[]; sent_at: string | null; round: number }[]; projects: { id: string; name: string; saved_at: number }[] }
 interface Data { groups: Group[]; pupils: Pupil[] }
 const openDays = (g: Group) => g.group_days.filter((d) => d.is_open).map((d) => d.day)
 
@@ -46,7 +46,7 @@ function Login() {
 function Board() {
   const [data, setData] = useState<Data | null>(null), [err, setErr] = useState(''), [tab, setTab] = useState<'days' | 'kids'>('days'), [q, setQ] = useSearchParams(), [ask, setAsk] = useState<'' | 'name' | 'drop'>('')
   const load = useCallback(async () => {
-    const [d, s] = await Promise.all([sb.from('groups').select('id,name,group_days(day,is_open,home_open)').order('created_at'), sb.from('students').select('id,name,code,group_id,last_seen,marks(day,steps,must,sent_at),projects(id,name,saved_at)').order('name')])
+    const [d, s] = await Promise.all([sb.from('groups').select('id,name,group_days(day,is_open,home_open)').order('created_at'), sb.from('students').select('id,name,code,group_id,last_seen,marks(day,steps,must,sent_at,round),projects(id,name,saved_at)').order('name')])
     if (d.error || s.error) return setErr('Дерек жаңармады. Интернетті тексер.')
     setErr(''); setData({ groups: d.data, pupils: s.data as Pupil[] })
   }, [])
@@ -98,7 +98,7 @@ function Teach({ n, group }: { n: number; group: string }) {
 }
 const online = (t: string | null) => !!t && Date.now() - Date.parse(t) < 90000
 function Kids({ g, groups, pupils, act }: { g: Group; groups: Group[]; pupils: Pupil[]; act: Act }) {
-  const nav = useNavigate(), [n, setN] = useState(today(openDays(g)) || 1), d = campDay(n)!, [names, setNames] = useState(''), [del, setDel] = useState<Pupil | null>(null), [copied, setCopied] = useState(''), [plain, setPlain] = useState('')
+  const nav = useNavigate(), [n, setN] = useState(today(openDays(g)) || 1), d = campDay(n)!, [names, setNames] = useState(''), [del, setDel] = useState<Pupil | null>(null), [redo, setRedo] = useState(''), again = pupils.find((p) => p.id === redo), [copied, setCopied] = useState(''), [plain, setPlain] = useState('')
   const list = names.split('\n').map((x) => x.trim().slice(0, 24)).filter(Boolean), sent = pupils.filter((p) => p.marks.some((m) => m.day === n && m.sent_at)).length
   const url = (p: Pupil) => `${location.origin}${import.meta.env.BASE_URL}my#${p.code}`
   // Браузер көшіруге рұқсат бермесе, сілтеме терезеде көрсетіледі
@@ -109,15 +109,31 @@ function Kids({ g, groups, pupils, act }: { g: Group; groups: Group[]; pupils: P
   }
   return <><div className="mb-3 flex flex-wrap items-center gap-2">{camp.map((x) => <button key={x.id} aria-pressed={x.id === n} onClick={() => setN(x.id)} className={`min-h-11 rounded-xl border px-4 font-semibold ${x.id === n ? 'border-royal bg-ice text-royal' : 'border-line bg-white hover:border-[#c3d1ee]'}`}>{x.id}-күн</button>)}<b className="ml-auto">{`${n}-күн тапсырмасын ${sent} бала тапсырды`}</b></div>
     <ul className="grid gap-2">{pupils.map((p) => { const m = p.marks.find((x) => x.day === n), k = m?.steps.length ?? 0, next = d.steps.findIndex((_, i) => !m?.steps.includes(i)), has = (x: string) => p.projects.some((f) => f.id === x)
-      return <li key={p.id} data-pupil={p.name} className="grid items-center gap-x-4 gap-y-2 card p-3 sm:px-5 lg:grid-cols-[minmax(0,1fr)_150px_144px_510px]"><span className="min-w-0"><b className="block text-lg leading-tight">{p.name}</b><span className={`text-sm font-bold ${online(p.last_seen) ? 'text-good' : 'text-mute'}`}>{online(p.last_seen) ? 'Қазір сайтта' : p.last_seen ? `Соңғы рет: ${new Date(p.last_seen).toLocaleString('ru', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'Әлі кірмеген'}</span></span>
+      return <li key={p.id} data-pupil={p.name} className="grid items-center gap-x-4 gap-y-2 card p-3 sm:px-5 lg:grid-cols-[minmax(0,1fr)_150px_144px_570px]"><span className="min-w-0"><b className="block text-lg leading-tight">{p.name}</b><span className={`text-sm font-bold ${online(p.last_seen) ? 'text-good' : 'text-mute'}`}>{online(p.last_seen) ? 'Қазір сайтта' : p.last_seen ? `Соңғы рет: ${new Date(p.last_seen).toLocaleString('ru', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'Әлі кірмеген'}</span></span>
         <span className=""><b className="block tabular-nums">{`Эфир: ${k} / ${d.steps.length} қадам`}</b><span className="text-sm text-mute">{k ? (next < 0 ? 'Бәрі дайын' : `Қазір: ${d.steps[next].title}`) : 'Бастамаған'}</span></span><span className={`font-bold ${m?.sent_at ? 'text-good' : 'text-mute'}`}>{m?.sent_at ? 'Үй жұмысы тапсырылды' : `Үй жұмысы: ${m?.must.length ?? 0} / ${d.home.must.length}`}</span>
-        <span className="flex flex-wrap gap-1 lg:justify-end">{([[`s-camp-${n}`, 'Эфир'], [`s-home-${n}`, 'Үй']] as const).filter(([x]) => has(x)).map(([x, t]) => <button key={x} className="btn btn-soft !min-h-11 !px-3" onClick={() => nav(`/teacher/${p.id}/${x}?g=${g.id}`)} title="Жобасын ашып көру"><Play size={17} />{t}</button>)}
-          <button className="btn btn-soft !min-h-11 !px-3" onClick={() => void copy(p.id, url(p))} title={`Код: ${showCode(p.code)}`} data-testid="link">{copied === p.id ? <Check size={17} /> : <LinkIcon size={17} />}{copied === p.id ? 'Көшірілді' : 'Сілтемені көшіру'}</button>{groups.length > 1 && <select className="min-h-11 rounded-xl border border-line bg-white px-2 font-semibold" value={g.id} onChange={(e) => void act(sb.from('students').update({ group_id: e.target.value }).eq('id', p.id))} aria-label={`${p.name}: тобын ауыстыру`} title="Басқа топқа ауыстыру">{groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}<button className="icon-btn danger-ink" onClick={() => setDel(p)} aria-label={`${p.name} дегенді өшіру`}><Trash2 size={18} /></button></span></li> })}</ul>
+        <span className="flex flex-wrap gap-1 lg:justify-end">{([[`s-${labName(n, 'camp', m?.round)}`, 'Эфир'], [`s-${labName(n, 'home', m?.round)}`, 'Үй']] as const).filter(([x]) => has(x)).map(([x, t]) => <button key={x} className="btn btn-soft !min-h-11 !px-3" onClick={() => nav(`/teacher/${p.id}/${x}?g=${g.id}`)} title="Жобасын ашып көру"><Play size={17} />{t}</button>)}
+          <button className="btn btn-soft !min-h-11 !px-3" onClick={() => void copy(p.id, url(p))} title={`Код: ${showCode(p.code)}`} data-testid="link">{copied === p.id ? <Check size={17} /> : <LinkIcon size={17} />}{copied === p.id ? 'Көшірілді' : 'Сілтемені көшіру'}</button>{groups.length > 1 && <select className="min-h-11 rounded-xl border border-line bg-white px-2 font-semibold" value={g.id} onChange={(e) => void act(sb.from('students').update({ group_id: e.target.value }).eq('id', p.id))} aria-label={`${p.name}: тобын ауыстыру`} title="Басқа топқа ауыстыру">{groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}<button className="btn btn-soft !min-h-11 !px-3" onClick={() => setRedo(p.id)} aria-label={`${p.name}: ${n}-күнді қайта бастау`} data-testid="redo"><RotateCcw size={17} />Қайта бастау</button><button className="icon-btn danger-ink" onClick={() => setDel(p)} aria-label={`${p.name} дегенді өшіру`}><Trash2 size={18} /></button></span></li> })}</ul>
     {pupils.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><button className="btn btn-primary !min-h-11" onClick={() => void copy('all', pupils.map((p) => `${p.name}: ${url(p)}`).join('\n'))} data-testid="links">{copied === 'all' ? <Check size={18} /> : <Copy size={18} />}{copied === 'all' ? 'Көшірілді' : 'Бәрінің сілтемесін көшіру'}</button><p className="min-w-0 flex-1 basis-72 text-mute">Бала сілтемені ашса, бірден өз бетіне кіреді. Әр сілтемені тек сол баланың өзіне жібер.</p></div>}
     {['localhost', '127.0.0.1'].includes(location.hostname) && <p className="mt-3 rounded-2xl bg-warn-soft p-4 font-bold text-warn">Сайт әзірге тек осы компьютерде ашық. Балаларға сілтемені сайт интернетке қойылған соң көшіріп жібер.</p>}
     <Modal open={!!plain} onClose={() => setPlain('')} title="Сілтемені осыдан көшір"><textarea className="field min-h-40" readOnly value={plain} onFocus={(e) => e.currentTarget.select()} aria-label="Сілтеме" /></Modal>
     <form className="mt-7 card max-w-xl p-5" onSubmit={(e) => { e.preventDefault(); if (list.length) void act(sb.from('students').insert(list.map((name) => ({ name, group_id: g.id })))).then((ok) => ok && setNames('')) }}><label className="block text-lg font-extrabold">{`«${g.name}» тобына бала қосу`}<textarea className="field mt-1 min-h-28" value={names} onChange={(e) => setNames(e.target.value)} placeholder={'Айша\nНұрлан Б.'} /></label><p className="mt-1 text-mute">Әр жолға бір бала. Толық аты-жөнін жазбаған дұрыс, аты жеткілікті.</p><button className="btn btn-primary mt-3" disabled={!list.length}>{list.length > 1 ? `${list.length} баланы қосу` : 'Қосу'}</button></form>
+    <Modal open={!!again} onClose={() => setRedo('')} title={`${again?.name}: ${n}-күнді қайта бастау`} wide>{again && <Again key={`${again.id}-${n}`} p={again} d={d} act={act} />}</Modal>
     <Confirm open={!!del} onClose={() => setDel(null)} title={`${del?.name} дегенді өшіреміз бе?`} text="Коды, белгілері және сервердегі барлық жобасы біржола өшеді." yes="Иә, өшіру" onYes={() => { if (del) void remove(del) }} /></>
+}
+/** Баланың прогресін қайта бастау: күн түгел не жеке тапсырма. Баланың жобасы өшпейді */
+function Again({ p, d, act }: { p: Pupil; d: CampDay; act: Act }) {
+  const m = p.marks.find((x) => x.day === d.id), [sure, setSure] = useState(false), [wait, setWait] = useState(false), [note, setNote] = useState('')
+  const go = async (kind: 'day' | 'step' | 'must' | 'sent', item?: number) => {
+    setWait(true); setNote('')
+    const ok = await act(sb.rpc('camp_redo', { p_student: p.id, p_day: d.id, p_kind: kind, p_item: item ?? null }))
+    setWait(false); setSure(false); setNote(ok ? (kind === 'day' ? 'Дайын. Бала күнді басынан бастайды.' : 'Дайын. Бала осыны қайта жасайды.') : 'Өзгеріс сақталмады. Қайта көр.')
+  }
+  const row = (kind: 'step' | 'must', text: string, i: number, on?: boolean) => <li key={text} className="flex min-h-12 items-center gap-3"><span className={`grid w-6 shrink-0 place-items-center ${on ? 'text-good' : 'text-mute'}`}>{on ? <Check size={18} strokeWidth={4} /> : i + 1}</span><span className="min-w-0 flex-1 leading-tight">{text}</span>{on ? <button className="btn btn-soft !min-h-10 !px-3" disabled={wait} onClick={() => void go(kind, i)} data-testid={`redo-${kind}-${i}`}>Қайта жасату</button> : <span className="text-mute">Орындалмаған</span>}</li>
+  return <div className="grid gap-6"><section className="rounded-2xl bg-ice p-4"><h3 className="text-lg">Күнді басынан бастау</h3><p className="mt-1">Сабақ пен үй тапсырмасының белгілері 0 болады, зертхана таза жобадан басталады. Баланың ескі жобасы өшпейді, «Жобаларым» бетінде қалады.</p>
+      {sure ? <div className="mt-3 flex flex-wrap items-center gap-2"><b>{`${d.id}-күн 0-ден басталсын ба?`}</b><button className="btn btn-primary !min-h-11" disabled={wait} onClick={() => void go('day')} data-testid="redo-yes">Иә, қайта бастау</button><button className="btn btn-soft !min-h-11" onClick={() => setSure(false)}>Болдырмау</button></div> : <button className="btn btn-primary mt-3 !min-h-11" disabled={wait} onClick={() => setSure(true)} data-testid="redo-day"><RotateCcw size={18} />Күнді 0-ден бастау</button>}</section>
+    {note && <p role="status" className="rounded-2xl bg-page p-3 font-bold">{note}</p>}
+    <section><h3 className="mb-1 text-lg">Сабақтағы тапсырмалар</h3><ul className="divide-y divide-line">{d.steps.map((s, i) => row('step', s.title, i, m?.steps.includes(i)))}</ul></section>
+    <section><h3 className="mb-1 text-lg">Үй тапсырмасы</h3><ul className="divide-y divide-line">{d.home.must.map((x, i) => row('must', x, i, m?.must.includes(i)))}</ul>{m?.sent_at && <button className="btn btn-soft mt-3 !min-h-11" disabled={wait} onClick={() => void go('sent')} data-testid="redo-sent">Тапсырылған үй жұмысын балаға қайтару</button>}</section></div>
 }
 /** Баланың жобасын көру. Мұнда өзгерткені балаға сақталмайды */
 function Work({ student, id, group }: { student: string; id: string; group: string }) {

@@ -2,12 +2,15 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { cloud, type RemoteFile, type Snapshot } from './cloud'
 import { db } from './db'
+import { useApp } from './store'
 
 /** Мұғалім басқаратын бөлік: серверден келеді, интернет үзілсе соңғы күйі қалады */
 interface Access { open: number[]; ended: number[] }
 /** Оқушының белгілері */
 interface Marks { steps: Record<number, number[]>; must: Record<number, number[]>; sent: Record<number, string> }
-interface Camp extends Access, Marks {
+/** Мұғалімнің өзгерісі: rev – нешінші өзгеріс, round – күн қанша рет басынан басталды, redo – қайта жасалатын қадамдар */
+interface Redo { rev: Record<number, number>; round: Record<number, number>; redo: Record<number, number[]> }
+interface Camp extends Access, Marks, Redo {
   student: { id: string; name: string; code: string } | null
   /** Осы браузердегі жобалар кімдікі */
   owner: string | null
@@ -26,7 +29,7 @@ interface Camp extends Access, Marks {
   send: (day: number, on: boolean) => void
 }
 const flip = (l: number[], x: number, on = !l.includes(x)) => (on ? [...new Set([...l, x])] : l.filter((v) => v !== x)).sort((a, b) => a - b)
-const blank = () => ({ student: null, owner: null, open: [], ended: [], steps: {}, must: {}, sent: {}, scene: {}, dirty: [], remote: [], pushed: {}, refused: {}, dropped: [] })
+const blank = () => ({ student: null, owner: null, open: [], ended: [], steps: {}, must: {}, sent: {}, rev: {}, round: {}, redo: {}, scene: {}, dirty: [], remote: [], pushed: {}, refused: {}, dropped: [] })
 export const useCamp = create<Camp>()(persist((set) => ({
   ...blank(),
   place: (day, p) => set((s) => ({ scene: { ...s.scene, [day]: { ...(s.scene[day] ?? { at: 0, ok: [] }), ...p } } })),
@@ -44,10 +47,16 @@ export const TEACHER = 's-teacher-'
 export const codeId = (name: string) => `s-${name}`
 
 /** Сервердегі күйді жергілікті күймен біріктіреді: әлі жіберілмеген күннің белгілері сақталады */
-export function merge(s: Pick<Camp, 'dirty' | 'steps' | 'must' | 'sent'>, r: Snapshot): Access & Marks & { remote: RemoteFile[] } {
-  const keep = <T,>(m: Record<number, T>) => Object.fromEntries(s.dirty.filter((d) => m[d] !== undefined).map((d) => [d, m[d]])) as Record<number, T>
-  const fresh = r.marks.filter((m) => !s.dirty.includes(m.day))
+export function merge(s: Pick<Camp, 'dirty' | 'steps' | 'must' | 'sent'> & Partial<Pick<Camp, 'rev' | 'round' | 'scene'>>, r: Snapshot): Access & Marks & Redo & Pick<Camp, 'dirty' | 'scene' | 'remote'> {
+  const by = <T,>(f: (m: Snapshot['marks'][number]) => T) => Object.fromEntries(r.marks.map((m) => [m.day, f(m)])) as Record<number, T>, rev = by((m) => m.rev ?? 0), round = by((m) => m.round ?? 0)
+  // Мұғалім өзгерткен күнде осы құрылғының ескі белгілері есепке алынбайды
+  const dirty = s.dirty.filter((d) => (rev[d] ?? 0) === (s.rev?.[d] ?? 0))
+  const keep = <T,>(m: Record<number, T>) => Object.fromEntries(dirty.filter((d) => m[d] !== undefined).map((d) => [d, m[d]])) as Record<number, T>
+  const fresh = r.marks.filter((m) => !dirty.includes(m.day))
   return {
+    rev, round, dirty, redo: by((m) => (m.redo ?? []).filter((x) => !(dirty.includes(m.day) && s.steps[m.day]?.includes(x)))),
+    // Күн басынан басталса, сабақ та бірінші беттен ашылады
+    scene: Object.fromEntries(Object.entries(s.scene ?? {}).filter(([d]) => (round[+d] ?? 0) === (s.round?.[+d] ?? 0))),
     open: r.days.filter((d) => d.is_open).map((d) => d.id), ended: r.days.filter((d) => d.is_open && d.home_open).map((d) => d.id), remote: r.projects,
     steps: { ...Object.fromEntries(fresh.map((m) => [m.day, m.steps])), ...keep(s.steps) }, must: { ...Object.fromEntries(fresh.map((m) => [m.day, m.must])), ...keep(s.must) },
     sent: { ...Object.fromEntries(fresh.filter((m) => m.sent_at).map((m) => [m.day, m.sent_at as string])), ...keep(s.sent) },
@@ -69,7 +78,7 @@ async function run() {
   if (!code) return
   for (const d of s.dirty) {
     const a = useCamp.getState()
-    await cloud.mark(code, d, a.steps[d] ?? [], a.must[d] ?? [], !!a.sent[d])
+    await cloud.mark(code, d, a.steps[d] ?? [], a.must[d] ?? [], !!a.sent[d], a.rev[d] ?? 0)
     const b = useCamp.getState()
     if (a.steps[d] === b.steps[d] && a.must[d] === b.must[d] && a.sent[d] === b.sent[d]) useCamp.setState({ dirty: b.dirty.filter((x) => x !== d) })
   }
@@ -77,7 +86,10 @@ async function run() {
   if (useCamp.getState().student?.code !== code) return
   // Мұғалім баланы тізімнен өшірген: жұмысы осы компьютерде қалады
   if (!r) return useCamp.setState({ student: null, open: [], ended: [] })
+  const was = useCamp.getState().round
   useCamp.setState((x) => ({ ...merge(x, r), student: { id: r.id, name: r.name, code } }))
+  // Arduino күнінің белгілері бөлек сақталады
+  if ((useCamp.getState().round[5] ?? 0) !== (was[5] ?? 0)) useApp.setState((a) => { const { circuit: _, ...activities } = a.activities; return { activities } })
   await pushFiles(code)
 }
 let busy: Promise<boolean> | null = null

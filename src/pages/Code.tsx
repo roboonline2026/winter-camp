@@ -24,8 +24,8 @@ export const saveBlob = (b: Blob, name: string) => {
   a.href = url; a.download = `${name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'joba'}.sb3`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000)
 }
 const plan = (name: string) => {
-  const m = /^(camp|home|teacher)-([1-5])$/.exec(name), d = m && campDay(+m[2])
-  return d ? { title: m[1] === 'home' ? d.home.title : d.title, day: m[1] === 'home' ? 0 : d.id } : { title: name === 'my' ? 'Еркін жобам' : 'Жаңа жоба', day: 0 }
+  const m = /^(camp|home|teacher)-([1-5])(?:-r(\d+))?$/.exec(name), d = m && campDay(+m[2]), again = m?.[3] ? ` (${+m[3] + 1})` : ''
+  return d ? { title: (m[1] === 'home' ? d.home.title : d.title) + again, day: m[1] === 'home' ? 0 : d.id } : { title: name === 'my' ? 'Еркін жобам' : 'Жаңа жоба', day: 0 }
 }
 /** Зертхана: толық блок редакторы. camp-N – эфирдегі жоба, home-N – үй тапсырмасы, my – еркін жұмыс */
 export default function Code() {
@@ -71,7 +71,7 @@ function Editor({ name }: { name: string }) {
       setState('ok')
     } catch (e) { console.error(e); setState('bad') }
   }
-  const leave = async () => { if (await flush()) { void sync(); nav(name.startsWith('home-') ? name.replace('home-', '/task/') : name.startsWith('camp-') ? '/home' : '/projects') } }
+  const leave = async () => { if (await flush()) { void sync(); nav(name.startsWith('home-') ? `/task/${name[5]}` : name.startsWith('camp-') ? '/home' : '/projects') } }
   const file = async () => { try { const l = lab(); if (l) saveBlob(await l.save(), title) } catch { setNote('Файл жасалмады. Қайта көр.') } }
 
   return <div className="flex h-dvh flex-col bg-page">
